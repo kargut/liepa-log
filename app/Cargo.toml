@@ -18,3 +18,5 @@ workspace = true
 [dependencies]
 clap.workspace = true
 liepa-log-core = { path = "../core" }
+liepa-log-testgen = { path = "../testgen" }
+serde_json.workspace = true

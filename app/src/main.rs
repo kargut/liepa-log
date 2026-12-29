@@ -1,5 +1,8 @@
 //! The command line of liepa-log. It lists every command of the tool.
-//! No command is built yet: each one runs the stub.
+//! No command of the tool is built yet: each one runs the stub. The hidden
+//! command `gen` writes a test log.
+
+mod generate;
 
 use std::ffi::OsString;
 use std::process::ExitCode;
@@ -43,6 +46,9 @@ enum Command {
     Mcp(StubArgs),
     /// Run the local web UI
     Serve(StubArgs),
+    /// Write a test log with planted facts
+    #[command(name = "gen", hide = true)]
+    Generate(generate::GenerateArgs),
 }
 
 /// The arguments of a command that is not built yet: anything, all ignored.
@@ -74,6 +80,7 @@ fn main() -> ExitCode {
         Command::Search(_) => not_implemented("search"),
         Command::Mcp(_) => not_implemented("mcp"),
         Command::Serve(_) => not_implemented("serve"),
+        Command::Generate(args) => generate::run(&args),
     }
 }
 

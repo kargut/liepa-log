@@ -16,6 +16,12 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-`core/` holds the analysis, and `app/` holds the command line.
+`core/` holds the analysis, `app/` holds the command line, and `testgen/` holds the generator of test logs.
+
+`liepa-log gen` writes a test log with planted facts, the same file for the same seed and size, and this command writes 10 MB of it:
+
+```powershell
+cargo run --release --quiet -- gen --size 10MB --seed 1 target/gen-10mb.log
+```
 
 `liepa-log --help` lists every command, and none of them is built yet: [docs/plan.md](docs/plan.md) has the order of the work.
