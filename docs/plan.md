@@ -11,9 +11,9 @@ Design decisions are recorded in [architecture.md](architecture.md).
 
 ## Step 1: Set up the project and test the two riskiest assumptions
 
-- **Workspace:** a Cargo workspace with two crates, `core` (library) and
-  `app` (binary `liepa-log`), on Rust 1.100. `rustfmt` and `clippy` with
-  warnings as errors.
+- **Workspace:** a Cargo workspace with three crates, `core` (library),
+  `app` (binary `liepa-log`) and `testgen` (the generator below), on Rust
+  1.100. `rustfmt` and `clippy` with warnings as errors.
 - **CI:** GitHub Actions on Windows and Linux runs the format check, clippy
   and the tests.
 - **Skeleton:** `liepa-log --version` and `liepa-log --help` work. The
@@ -22,20 +22,24 @@ Design decisions are recorded in [architecture.md](architecture.md).
   timestamp family in the architecture. Each has a text file next to it
   with its known answers: lines, records, first and last time.
 - **Generator:** `liepa-log gen --size 1GB --seed 1 <file>` writes a log
-  with planted facts and prints them: the lines of the long gaps, and how
-  often each repeated line occurs. The same seed gives the same file. The
-  command is hidden from the help.
-- **Assumption 1, the pass is fast enough:** a throwaway program reads the
-  1 GB file with buffered reads, finds every line end and parses the
-  timestamp of every line. Measure the seconds, cold and warm, on Windows.
-  Write the numbers to `docs/scan-benchmark.md`.
-- **The rule for the result:** under 3 seconds, the index stays in memory as
-  the architecture describes. Over 3 seconds, step 2 adds an index file on
-  disk with the time of every record, and the architecture is updated first.
+  with planted facts, prints them and writes them beside the file: the
+  lines of the long gaps, and how often each repeated line occurs. The same
+  seed gives the same file. The command is hidden from the help. The
+  generator is a crate of its own, because the core's tests use it.
+- **Assumption 1, the pass is fast enough:** a throwaway program in
+  `spikes/` reads the 1 GB file with buffered reads, finds every line end
+  and parses the timestamp of every line. Measure the seconds on Windows:
+  five warm runs, and one cold run after a restart. Write the numbers to
+  `docs/scan-benchmark.md`.
+- **The rule for the result:** the warm median decides. Under 3 seconds, the
+  index stays in memory as the architecture describes. At 3 seconds or
+  more, step 2 adds an index file on disk with the time of every record,
+  and the architecture is updated first.
 - **Assumption 2, the SDK talks to real clients:** a throwaway MCP server
-  with one tool, `version`, built on `rmcp` over stdio. Connect it from
-  Claude Code and from one other client. Note which protocol revision each
-  one negotiates.
+  in `spikes/` with one tool, `version`, built on `rmcp` over stdio. Connect
+  it from Claude Code and from one other client. Note which protocol
+  revision each one negotiates, in `docs/mcp-notes.md`.
+- **Prompts:** [docs/prompts/step-1](prompts/step-1/README.md).
 
 **Done when:** CI passes on both systems, the benchmark is written down and
 the index decision is made, and the `version` tool answers in two MCP

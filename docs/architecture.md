@@ -260,13 +260,16 @@ and is counted as out of order.
 Cargo.toml   Workspace
 core/        Rust library: files, timestamps, index, the ten questions
 app/         Rust binary liepa-log: command line, MCP server, HTTP server
+testgen/     Rust library: the generator of logs with planted facts
 web/         TypeScript frontend, built by Vite, embedded in the binary
 testdata/    Small invented logs with known answers
 eval/        Questions with known answers for the blind run
-docs/        Project description, this file, the plan
+spikes/      Throwaway programs, outside the workspace
+docs/        Project description, this file, the plan, the prompts
 ```
 
-`app` depends on `core`. `core` depends on neither.
+`app` depends on `core` and on `testgen`. `core` uses `testgen` in its
+tests only. `testgen` depends on neither.
 
 ## Dependencies
 
@@ -278,7 +281,7 @@ pinned in `Cargo.lock` when the project is scaffolded.
 | `memchr` | 2.8 | Finding line ends fast | core |
 | `regex` | 1.13 | User patterns. Matching time is linear in the text, so a pattern cannot hang a scan | core |
 | `jiff` | 1.1 | Calendar arithmetic and formatting of times | core |
-| `serde`, `serde_json` | 1.0 | Results as JSON | core, app |
+| `serde`, `serde_json` | 1.0 | Results as JSON | core, app, testgen |
 | `clap` | 4.6 | Command line | app |
 | `rmcp` | 3.17 | MCP server | app |
 | `tokio` | 1.55 | Async runtime for the two servers | app |
