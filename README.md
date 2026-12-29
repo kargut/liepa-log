@@ -1,6 +1,8 @@
 # liepa-log
 Log analysis tool in Rust for large local log files: jump to a timestamp, find the longest gaps, count similar lines. One binary is the CLI, the MCP server for AI assistants and a local web UI.
 
+[![CI](https://github.com/kargut/liepa-log/actions/workflows/ci.yml/badge.svg)](https://github.com/kargut/liepa-log/actions/workflows/ci.yml)
+
 ## Development
 
 Building needs Rust 1.100 or newer, installed with [rustup](https://rustup.rs).
