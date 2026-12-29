@@ -1,0 +1,12 @@
+family: syslog
+lines: 44
+records: 44
+first_time: Mar 14 09:15:04
+last_time: Mar 14 09:19:40
+gap_after_line: 22
+gap_seconds: 90
+same_time_lines: 18, 19
+repeated_text: Battery at <n> percent
+repeated_count: 5
+errors: 4
+non_ascii_line: none

@@ -1,0 +1,12 @@
+family: iso8601
+lines: 48
+records: 48
+first_time: 2026-03-14T09:15:03.482Z
+last_time: 2026-03-14T09:19:10.642Z
+gap_after_line: 27
+gap_seconds: 90
+same_time_lines: 13, 14
+repeated_text: Reconnect attempt <n> failed
+repeated_count: 5
+errors: 4
+non_ascii_line: 11

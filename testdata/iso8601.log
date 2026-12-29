@@ -1,0 +1,48 @@
+2026-03-14T09:15:03.482Z INFO order-service Starting order-service 2.4.1 on app-1.example.com
+2026-03-14T09:15:03.700Z INFO order-service Loaded 14 settings from /etc/demo/orders.toml
+2026-03-14T09:15:04.041Z INFO order-service Connected to database at db.example.com:5432 in 96 ms
+2026-03-14T09:15:04.168Z INFO order-service Listening on 192.0.2.15:8080
+2026-03-14T09:15:04.294Z INFO order-service Started in 812 ms
+2026-03-14T09:15:08.604Z INFO order-service Order 5001 created for customer 204, 3 items, total 74.50 EUR
+2026-03-14T09:15:10.479Z INFO order-service Payment received for order 5001
+2026-03-14T09:15:16.719Z INFO order-service Cart of customer 311 restored with 2 items
+2026-03-14T09:15:16.771Z WARN order-service Stock for item 77 is low: 4 left
+2026-03-14T09:15:19.674Z INFO order-service Order 5002 created for customer 311, 2 items, total 12.00 EUR
+2026-03-14T09:15:27.084Z INFO order-service Customer 118 updated: name set to "Mārīte Šalkone"
+2026-03-14T09:15:30.204Z INFO order-service Invoice 9001 sent to the printer queue
+2026-03-14T09:15:35.470Z INFO order-service Order 5002 paid by bank transfer
+2026-03-14T09:15:35.470Z INFO order-service Invoice 9002 issued for order 5002
+2026-03-14T09:15:43.501Z INFO order-service Health check passed: database 3 ms, disk 41 percent used
+2026-03-14T09:15:48.018Z INFO order-service Price list reloaded: 1280 items
+2026-03-14T09:15:54.920Z WARN order-service Slow query: 4870 ms to load the orders of customer 97
+2026-03-14T09:15:58.068Z ERROR order-service Lost connection to database at db.example.com:5432: connection reset by peer
+2026-03-14T09:15:59.068Z WARN order-service Reconnect attempt 1 failed
+2026-03-14T09:15:59.708Z ERROR order-service Order rejected for customer 97: database unavailable
+2026-03-14T09:16:01.068Z WARN order-service Reconnect attempt 2 failed
+2026-03-14T09:16:05.068Z WARN order-service Reconnect attempt 3 failed
+2026-03-14T09:16:07.283Z WARN order-service 6 requests are waiting for a database connection
+2026-03-14T09:16:13.068Z WARN order-service Reconnect attempt 4 failed
+2026-03-14T09:16:21.068Z WARN order-service Reconnect attempt 5 failed
+2026-03-14T09:16:21.071Z ERROR order-service Gave up after 5 reconnect attempts
+2026-03-14T09:16:21.072Z WARN order-service Circuit breaker opened, next attempt in 90 s
+2026-03-14T09:17:51.072Z INFO order-service Circuit breaker half-open, trying the database again
+2026-03-14T09:17:51.215Z INFO order-service Reconnected to database in 143 ms
+2026-03-14T09:17:51.217Z INFO order-service Circuit breaker closed
+2026-03-14T09:17:51.234Z INFO order-service 6 waiting requests resumed
+2026-03-14T09:17:54.842Z INFO order-service Order 5003 accepted from customer 97 on the second try
+2026-03-14T09:17:59.962Z WARN order-service Health check degraded: database 310 ms, disk 41 percent used
+2026-03-14T09:18:07.717Z INFO order-service Stock for item 77 refilled: 60 left
+2026-03-14T09:18:10.097Z ERROR order-service Invoice 9003 failed: template "invoice-b" not found
+2026-03-14T09:18:10.143Z INFO order-service Invoice 9003 issued with the default template
+2026-03-14T09:18:16.260Z INFO order-service Order 5001 shipped, parcel 880341
+2026-03-14T09:18:20.669Z INFO order-service Returned 2 items of order 4990, refund 18.40 EUR
+2026-03-14T09:18:29.789Z INFO order-service Session of customer 204 expired after 1800 s
+2026-03-14T09:18:33.122Z INFO order-service Hourly report written to /var/demo/reports/0900.csv
+2026-03-14T09:18:38.993Z WARN order-service Response time above 500 ms for 3 of the last 20 requests
+2026-03-14T09:18:40.197Z INFO order-service Cache cleared: 412 entries
+2026-03-14T09:18:48.639Z INFO order-service Health check passed: database 4 ms, disk 42 percent used
+2026-03-14T09:18:51.399Z INFO order-service Order 5003 paid by card
+2026-03-14T09:18:51.709Z INFO order-service Invoice 9004 issued for order 5003
+2026-03-14T09:18:58.357Z INFO order-service Order 5002 shipped, parcel 880342
+2026-03-14T09:19:03.342Z INFO order-service Connection pool: 4 of 10 in use
+2026-03-14T09:19:10.642Z INFO order-service Heartbeat sent to monitor.example.com

@@ -1,0 +1,44 @@
+Mar 14 09:15:04 demo-host backupd[4312]: INFO Started in 640 ms
+Mar 14 09:15:05 demo-host backupd[4312]: INFO Morning backup of /srv/demo to backup.example.com begins
+Mar 14 09:15:08 demo-host upsmon[811]: INFO UPS demo-ups on mains, load 38 percent
+Mar 14 09:15:14 demo-host backupd[4312]: INFO Snapshot 207 created
+Mar 14 09:15:22 demo-host backupd[4312]: INFO Sent 120 of 900 files
+Mar 14 09:15:26 demo-host cron[2207]: INFO Job rotate-logs started
+Mar 14 09:15:28 demo-host cron[2207]: INFO Job rotate-logs finished with status 0
+Mar 14 09:15:35 demo-host backupd[4312]: INFO Folder /srv/demo/docs done, 310 files
+Mar 14 09:15:40 demo-host upsmon[811]: ERROR Mains power lost, running on battery
+Mar 14 09:15:43 demo-host upsmon[811]: WARN Battery at 96 percent
+Mar 14 09:15:49 demo-host backupd[4312]: INFO Sent 380 of 900 files
+Mar 14 09:15:58 demo-host upsmon[811]: WARN Battery at 91 percent
+Mar 14 09:16:00 demo-host backupd[4312]: WARN Upload speed dropped to 220 kB/s
+Mar 14 09:16:07 demo-host upsmon[811]: WARN Battery at 85 percent
+Mar 14 09:16:08 demo-host upsmon[811]: WARN Estimated runtime is 4 minutes
+Mar 14 09:16:13 demo-host backupd[4312]: ERROR Connection to backup.example.com timed out after 5 s
+Mar 14 09:16:16 demo-host upsmon[811]: WARN Battery at 78 percent
+Mar 14 09:16:20 demo-host backupd[4312]: WARN Backup paused at 412 of 900 files
+Mar 14 09:16:20 demo-host upsmon[811]: WARN Battery at 70 percent
+Mar 14 09:16:22 demo-host upsmon[811]: ERROR Battery low, stopping services that can wait
+Mar 14 09:16:30 demo-host cron[2207]: WARN Job sync-mirror skipped: host is on battery
+Mar 14 09:16:33 demo-host upsmon[811]: INFO Disks put to sleep to save power
+Mar 14 09:18:03 demo-host upsmon[811]: INFO Mains power restored after 143 s
+Mar 14 09:18:05 demo-host upsmon[811]: INFO Battery charging, 64 percent
+Mar 14 09:18:09 demo-host upsmon[811]: INFO Services resumed
+Mar 14 09:18:15 demo-host backupd[4312]: INFO Connection to backup.example.com restored
+Mar 14 09:18:16 demo-host backupd[4312]: INFO Backup resumed at 412 of 900 files
+Mar 14 09:18:25 demo-host backupd[4312]: INFO Folder /srv/demo/photos done, 455 files
+Mar 14 09:18:30 demo-host backupd[4312]: ERROR File /srv/demo/tmp/report.part changed while it was read, skipped
+Mar 14 09:18:37 demo-host cron[2207]: INFO Job sync-mirror started
+Mar 14 09:18:45 demo-host backupd[4312]: INFO Folder /srv/demo/projects done, 134 files
+Mar 14 09:18:48 demo-host upsmon[811]: INFO UPS demo-ups self-test passed
+Mar 14 09:18:50 demo-host backupd[4312]: INFO Sent 899 of 900 files, 1 skipped
+Mar 14 09:18:51 demo-host backupd[4312]: INFO Verifying snapshot 207
+Mar 14 09:19:00 demo-host cron[2207]: INFO Job sync-mirror finished with status 0
+Mar 14 09:19:06 demo-host backupd[4312]: INFO Snapshot 207 verified: 1840 MB
+Mar 14 09:19:10 demo-host backupd[4312]: WARN Snapshot 199 is older than 30 days
+Mar 14 09:19:12 demo-host backupd[4312]: INFO Snapshot 199 removed
+Mar 14 09:19:20 demo-host upsmon[811]: INFO Battery charging, 71 percent
+Mar 14 09:19:25 demo-host backupd[4312]: INFO Morning backup finished: 899 files, 1 skipped
+Mar 14 09:19:26 demo-host backupd[4312]: INFO Next backup in 12 hours
+Mar 14 09:19:33 demo-host upsmon[811]: INFO Outage report saved as /var/log/demo/ups-0314.txt
+Mar 14 09:19:36 demo-host cron[2207]: INFO Job report-power started
+Mar 14 09:19:40 demo-host cron[2207]: INFO Job report-power finished with status 0

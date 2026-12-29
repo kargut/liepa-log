@@ -1,0 +1,50 @@
+2026-03-14 09:15:01,207 [main] INFO  Starting invoice-import 1.7.0
+2026-03-14 09:15:01,291 [main] INFO  Reading settings from /etc/demo/import.properties
+2026-03-14 09:15:01,803 [main] INFO  Database pool ready: 4 connections to db.example.com
+2026-03-14 09:15:01,862 [main] INFO  Started in 655 ms
+2026-03-14 09:15:05,607 [scheduler] INFO  Job morning-import triggered
+2026-03-14 09:15:05,728 [main] INFO  Found 3 files in /var/demo/inbox
+2026-03-14 09:15:05,766 [main] INFO  Free disk space: 81 GB
+2026-03-14 09:15:07,176 [worker-1] INFO  Opened invoices-0313.csv, 2400 rows
+2026-03-14 09:15:07,383 [worker-2] INFO  Opened credit-notes-0313.csv, 310 rows
+2026-03-14 09:15:12,613 [worker-1] INFO  Chunk 1 written to table invoices
+2026-03-14 09:15:14,486 [worker-2] WARN  Row 18 has an empty due date, using 30 days
+2026-03-14 09:15:18,966 [worker-1] INFO  Chunk 2 written to table invoices
+2026-03-14 09:15:21,632 [worker-2] ERROR Row 57 rejected: amount "12,5O" is not a number
+2026-03-14 09:15:25,533 [worker-1] INFO  Chunk 3 written to table invoices
+2026-03-14 09:15:31,653 [worker-2] INFO  Finished credit-notes-0313.csv: 309 rows written, 1 rejected
+2026-03-14 09:15:31,653 [worker-2] INFO  Opened payments-0313.csv, 890 rows
+2026-03-14 09:15:34,607 [worker-1] WARN  Row 1466 has a customer number with spaces, trimmed
+2026-03-14 09:15:38,619 [worker-1] INFO  Chunk 4 written to table invoices
+2026-03-14 09:15:45,969 [worker-2] ERROR Row 212 rejected: duplicate payment reference 70412
+2026-03-14 09:15:47,968 [scheduler] INFO  Job cleanup-temp triggered
+2026-03-14 09:15:48,612 [main] INFO  Removed 12 temporary files
+2026-03-14 09:15:53,739 [worker-1] INFO  Chunk 5 written to table invoices
+2026-03-14 09:15:53,812 [worker-1] INFO  Finished invoices-0313.csv: 2400 rows written, 0 rejected
+2026-03-14 09:16:02,617 [worker-2] WARN  Table payments is locked by backup-job, waiting
+2026-03-14 09:16:05,607 [scheduler] WARN  Job morning-import has run longer than the planned 60 s
+2026-03-14 09:16:09,617 [worker-2] WARN  Lock on table payments still held, next check in 90 s
+2026-03-14 09:17:39,617 [worker-2] INFO  Lock on table payments acquired after 97 s
+2026-03-14 09:17:39,632 [worker-2] INFO  Writing 890 rows to table payments
+2026-03-14 09:17:43,012 [worker-2] ERROR Row 640 rejected: invoice 30077 does not exist
+2026-03-14 09:17:45,216 [worker-2] INFO  Finished payments-0313.csv: 888 rows written, 2 rejected
+2026-03-14 09:17:45,225 [main] INFO  All 3 files processed
+2026-03-14 09:17:46,095 [main] INFO  Moved 3 files to /var/demo/archive/0314
+2026-03-14 09:17:47,345 [main] INFO  Matching payments to invoices
+2026-03-14 09:17:53,825 [worker-1] INFO  Matched 861 payments
+2026-03-14 09:17:53,828 [worker-1] WARN  27 payments have no matching invoice
+2026-03-14 09:17:56,339 [main] INFO  Rebuilding index invoices_by_customer
+2026-03-14 09:17:58,479 [main] INFO  Index rebuilt in 2140 ms
+2026-03-14 09:18:04,282 [scheduler] INFO  Job daily-summary triggered
+2026-03-14 09:18:05,604 [main] INFO  Summary: 3597 rows written, 3 rejected
+2026-03-14 09:18:05,870 [main] INFO  Summary saved as /var/demo/reports/import-0314.txt
+2026-03-14 09:18:09,901 [main] ERROR Could not notify monitor.example.com: connection refused
+2026-03-14 09:18:09,903 [main] WARN  Notification queued, retry in 5 s
+2026-03-14 09:18:14,947 [main] INFO  Notification delivered on the second try
+2026-03-14 09:18:16,727 [worker-1] INFO  Worker stopped after 5 chunks
+2026-03-14 09:18:16,739 [worker-2] INFO  Worker stopped after 2 files
+2026-03-14 09:18:17,669 [main] INFO  Database pool closed
+2026-03-14 09:18:17,710 [scheduler] INFO  Job morning-import finished
+2026-03-14 09:18:17,711 [scheduler] INFO  Next run of morning-import in 24 hours
+2026-03-14 09:18:25,331 [main] INFO  Peak memory 212 MB
+2026-03-14 09:18:25,649 [main] INFO  Exit code 0

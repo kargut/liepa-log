@@ -1,0 +1,12 @@
+family: access
+lines: 52
+records: 52
+first_time: 14/Mar/2026:09:15:02 +0200
+last_time: 14/Mar/2026:09:19:46 +0200
+gap_after_line: 27
+gap_seconds: 90
+same_time_lines: 21, 22
+repeated_text: GET /export/orders.csv?part=<n> HTTP/1.1
+repeated_count: 5
+errors: 5
+non_ascii_line: none

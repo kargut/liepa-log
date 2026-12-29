@@ -1,0 +1,12 @@
+family: datetime
+lines: 50
+records: 50
+first_time: 2026-03-14 09:15:01,207
+last_time: 2026-03-14 09:18:25,649
+gap_after_line: 26
+gap_seconds: 90
+same_time_lines: 15, 16
+repeated_text: Chunk <n> written to table invoices
+repeated_count: 5
+errors: 4
+non_ascii_line: none
