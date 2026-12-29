@@ -1,0 +1,12 @@
+[package]
+name = "liepa-log-core"
+description = "The analysis behind liepa-log: files, timestamps, the index and the ten questions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

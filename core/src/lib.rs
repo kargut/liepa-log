@@ -1,0 +1,18 @@
+//! The core of liepa-log: it reads log files and answers every question about them.
+//! It knows nothing of the command line, MCP or HTTP.
+//! Those interfaces call the core and hold no analysis of their own.
+
+/// Returns the version of this crate.
+pub fn version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::version;
+
+    #[test]
+    fn version_is_the_workspace_version() {
+        assert_eq!(version(), "0.1.0");
+    }
+}

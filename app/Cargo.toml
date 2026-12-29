@@ -1,0 +1,20 @@
+[package]
+name = "liepa-log"
+description = "Log analysis tool for large local log files: the command line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "liepa-log"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+liepa-log-core = { path = "../core" }
