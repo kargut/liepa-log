@@ -1,0 +1,233 @@
+Exchanges with spikes/mcp-hello, written by exchange.py.
+>>> is a line sent on stdin. <<< is a line that came back on stdout.
+Each exchange is a new process.
+
+==============================================================================
+1. The 2026-07-28 way: no handshake
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2024-11-05","2025-03-26","2025-06-18","2025-11-25","2026-07-28"],"capabilities":{"tools":{}},"ttlMs":0,"cacheScope":"private","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}}
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","ttlMs":0,"cacheScope":"public","tools":[{"name":"version","description":"Returns the name and the version of this server. Takes no input.","inputSchema":{"properties":{},"type":"object"},"outputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"name":{"description":"The name of the server.","type":"string"},"version":{"description":"The version of the server.","type":"string"}},"required":["name","version"],"type":"object"},"annotations":{"readOnlyHint":true}}]}}
+>>> {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"version","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 3 lines, 0 that are not JSON-RPC. stderr: 18 lines
+
+==============================================================================
+2. The older way: initialize with 2025-11-25
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"exchange.py","version":"0.0.0"}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}
+>>> {"jsonrpc":"2.0","method":"notifications/initialized"}
+    (no answer, as a notification should get)
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+<<< {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"version","description":"Returns the name and the version of this server. Takes no input.","inputSchema":{"properties":{},"type":"object"},"outputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"name":{"description":"The name of the server.","type":"string"},"version":{"description":"The version of the server.","type":"string"}},"required":["name","version"],"type":"object"},"annotations":{"readOnlyHint":true}}]}}
+>>> {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"version","arguments":{}}}
+<<< {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 3 lines, 0 that are not JSON-RPC. stderr: 22 lines
+
+==============================================================================
+3a. A revision that does not exist, the 2026-07-28 way, then a good request
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"1999-01-01","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"error":{"code":-32022,"message":"Unsupported protocol version","data":{"requested":"1999-01-01","supported":["2024-11-05","2025-03-26","2025-06-18","2025-11-25","2026-07-28"]}}}
+>>> {"jsonrpc":"2.0","id":2,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"1999-01-01","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":2,"error":{"code":-32022,"message":"Unsupported protocol version","data":{"requested":"1999-01-01","supported":["2024-11-05","2025-03-26","2025-06-18","2025-11-25","2026-07-28"]}}}
+>>> {"jsonrpc":"2.0","id":3,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","ttlMs":0,"cacheScope":"public","tools":[{"name":"version","description":"Returns the name and the version of this server. Takes no input.","inputSchema":{"properties":{},"type":"object"},"outputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"name":{"description":"The name of the server.","type":"string"},"version":{"description":"The version of the server.","type":"string"}},"required":["name","version"],"type":"object"},"annotations":{"readOnlyHint":true}}]}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 3 lines, 0 that are not JSON-RPC. stderr: 15 lines
+
+==============================================================================
+3b. A revision that does not exist, in initialize
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01","capabilities":{},"clientInfo":{"name":"exchange.py","version":"0.0.0"}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}
+>>> {"jsonrpc":"2.0","method":"notifications/initialized"}
+    (no answer, as a notification should get)
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+<<< {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"version","description":"Returns the name and the version of this server. Takes no input.","inputSchema":{"properties":{},"type":"object"},"outputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"name":{"description":"The name of the server.","type":"string"},"version":{"description":"The version of the server.","type":"string"}},"required":["name","version"],"type":"object"},"annotations":{"readOnlyHint":true}}]}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 19 lines
+
+==============================================================================
+3c. initialize that asks for 2026-07-28, which has no handshake
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"exchange.py","version":"0.0.0"}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}
+>>> {"jsonrpc":"2.0","method":"notifications/initialized"}
+    (no answer, as a notification should get)
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"version","arguments":{}}}
+<<< {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 20 lines
+
+==============================================================================
+4a. A tool that does not exist, the 2026-07-28 way
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"no_such_tool","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"tool not found"}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 1 lines, 0 that are not JSON-RPC. stderr: 11 lines
+
+==============================================================================
+4b. A tool that does not exist, after the older handshake
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"exchange.py","version":"0.0.0"}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}
+>>> {"jsonrpc":"2.0","method":"notifications/initialized"}
+    (no answer, as a notification should get)
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"no_such_tool","arguments":{}}}
+<<< {"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"tool not found"}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 17 lines
+
+==============================================================================
+5a. `version` with an argument it does not have, the 2026-07-28 way
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"version","arguments":{"file":"app.log"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 1 lines, 0 that are not JSON-RPC. stderr: 12 lines
+
+==============================================================================
+5b. `version` with an argument it does not have, after the older handshake
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"exchange.py","version":"0.0.0"}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}
+>>> {"jsonrpc":"2.0","method":"notifications/initialized"}
+    (no answer, as a notification should get)
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"version","arguments":{"file":"app.log"}}}
+<<< {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 18 lines
+
+==============================================================================
+6a. A line that is not JSON, as the first line, then a good request
+==============================================================================
+>>> this is not JSON
+    (no answer)
+>>> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"version","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 1 lines, 0 that are not JSON-RPC. stderr: 15 lines
+
+==============================================================================
+6b. A line that is not JSON, in the middle of a session
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","ttlMs":0,"cacheScope":"public","tools":[{"name":"version","description":"Returns the name and the version of this server. Takes no input.","inputSchema":{"properties":{},"type":"object"},"outputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"name":{"description":"The name of the server.","type":"string"},"version":{"description":"The version of the server.","type":"string"}},"required":["name","version"],"type":"object"},"annotations":{"readOnlyHint":true}}]}}
+>>> this is not JSON
+    (no answer)
+>>> {"jsonrpc":"2.0","id":2,"method":
+    (no answer)
+>>> {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"version","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 22 lines
+
+==============================================================================
+7a. stdin closed while the server waits for its first request
+==============================================================================
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 0 lines, 0 that are not JSON-RPC. stderr: 3 lines
+
+==============================================================================
+7b. stdin closed while the server waits, after a 2026-07-28 request
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"version","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 1 lines, 0 that are not JSON-RPC. stderr: 12 lines
+
+==============================================================================
+7c. stdin closed while the server waits, after the older handshake
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"exchange.py","version":"0.0.0"}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}
+>>> {"jsonrpc":"2.0","method":"notifications/initialized"}
+    (no answer, as a notification should get)
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 1 lines, 0 that are not JSON-RPC. stderr: 13 lines
+
+==============================================================================
+8a. Extra: a request with no handshake before it and no _meta
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"tools/list"}
+<<< {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"request _meta is missing or has malformed required fields: io.modelcontextprotocol/protocolVersion, io.modelcontextprotocol/clientCapabilities"}}
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"version","arguments":{}}}
+<<< {"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"request _meta is missing or has malformed required fields: io.modelcontextprotocol/protocolVersion, io.modelcontextprotocol/clientCapabilities"}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 7 lines
+
+==============================================================================
+8b. Extra: the 2026-07-28 way without the client capabilities in _meta
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+<<< {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"request _meta is missing or has malformed required fields: io.modelcontextprotocol/clientCapabilities"}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 1 lines, 0 that are not JSON-RPC. stderr: 5 lines
+
+==============================================================================
+8c. Extra: ping, which 2026-07-28 removed, both ways
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"ping","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{}}
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","ttlMs":0,"cacheScope":"public","tools":[{"name":"version","description":"Returns the name and the version of this server. Takes no input.","inputSchema":{"properties":{},"type":"object"},"outputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"name":{"description":"The name of the server.","type":"string"},"version":{"description":"The version of the server.","type":"string"}},"required":["name","version"],"type":"object"},"annotations":{"readOnlyHint":true}}]}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 13 lines
+
+==============================================================================
+8d. Extra: ping after the older handshake
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"exchange.py","version":"0.0.0"}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}
+>>> {"jsonrpc":"2.0","method":"notifications/initialized"}
+    (no answer, as a notification should get)
+>>> {"jsonrpc":"2.0","id":2,"method":"ping"}
+<<< {"jsonrpc":"2.0","id":2,"result":{}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 17 lines
+
+==============================================================================
+8e. Extra: a 2026-07-28 request inside a session that began with the older handshake
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"exchange.py","version":"0.0.0"}}}
+<<< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"liepa-log-spike","version":"0.0.0"}}}
+>>> {"jsonrpc":"2.0","method":"notifications/initialized"}
+    (no answer, as a notification should get)
+>>> {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"version","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","content":[{"type":"text","text":"liepa-log spike 0.0.0"}],"structuredContent":{"name":"liepa-log spike","version":"0.0.0"},"isError":false}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 2 lines, 0 that are not JSON-RPC. stderr: 18 lines
+
+==============================================================================
+8f. Extra: a method that does not exist
+==============================================================================
+>>> {"jsonrpc":"2.0","id":1,"method":"no/such/method","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"exchange.py","version":"0.0.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}
+<<< {"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"no/such/method"}}
+--- stdin closed
+--- the process ended by itself, exit code 0
+--- stdout: 1 lines, 0 that are not JSON-RPC. stderr: 11 lines

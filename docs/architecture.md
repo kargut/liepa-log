@@ -192,10 +192,14 @@ and is counted as out of order.
 
 - **SDK:** `rmcp`, the official Rust SDK.
 - **Transport:** stdio. The client starts the process.
-- **Protocol:** revision 2026-07-28, the current one. That revision removed
-  the session handshake, and every request stands alone. liepa-log fits it:
-  every tool call names its file, and the index kept in memory is only a
-  speed-up. Step 1 checks which revisions the SDK and the clients speak.
+- **Protocol:** every revision the SDK knows, from 2024-11-05 to 2026-07-28,
+  the current one. The client chooses. A client that sends its revision with
+  every request gets 2026-07-28, which removed the session handshake. A
+  client that starts with `initialize` gets 2025-11-25 or older. One server
+  answers both, with no setting. liepa-log fits both: every tool call names
+  its file, and the index kept in memory is only a speed-up. Step 1 tried
+  this with a throwaway server: Claude Code used 2026-07-28 and Claude
+  Desktop used 2025-11-25. The results are in [mcp-notes.md](mcp-notes.md).
 - **All tools are read-only** and are marked so.
 - **Two forms of each result:** structured content with a schema, and a
   short text for clients that show only text.
@@ -207,7 +211,14 @@ and is counted as out of order.
 ## Allowed folders
 
 - **`--root <folder>`** names a folder the tool reads under. It can be given
-  several times. Without it, the root is the folder the process starts in.
+  several times.
+- **Without `--root`, the root is the folder the process starts in.** Claude
+  Code starts the server in the project folder, so it needs no setting.
+- **Claude Desktop needs `--root` in the `args` of its settings.** It starts
+  the server in `C:\WINDOWS\system32`, where the default is useless. See
+  [mcp-notes.md](mcp-notes.md).
+- **A refusal names the roots and says how to set them,** so the user of a
+  client like Claude Desktop learns what to add.
 - **Every path is resolved first,** links included, and then compared with
   the roots. A path outside them is refused, in all three interfaces.
 - **The roots cannot be changed** by a tool call or a page request.
