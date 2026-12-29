@@ -153,9 +153,12 @@ lines come from a pass over every record in the asked interval.
 - **Memory stays flat.** A pass holds one buffer, the histogram and the top
   entries, whatever the size of the file.
 
-This rests on one assumption: a pass over 1 GB takes under 3 seconds on the
-development laptop. Step 1 of the plan measures it. If it fails, the index
-gains a file on disk with the time of every record.
+This rests on a fast pass, and step 1 of the plan measured it. A pass over
+1 GB that finds every line end and parses every timestamp takes 0.41 seconds
+on the development laptop with the file in the system's cache, and 0.53
+seconds as the first work after an idle pause. The limit was 3 seconds, so
+the index stays in memory. The numbers are in
+[scan-benchmark.md](scan-benchmark.md).
 
 ### Files that change
 
@@ -164,7 +167,8 @@ gains a file on disk with the time of every record.
 - **A file that shrank or changed at the start** gets a new index.
 - **Files are read with plain buffered reads,** not memory mapping. On
   Windows a mapped file blocks the application that writes it from rotating
-  or deleting it.
+  or deleting it. The buffer is 1 MB, the fastest of the three sizes in the
+  [scan benchmark](scan-benchmark.md).
 
 ### Lines out of order
 
@@ -329,7 +333,10 @@ needed only to build the web UI.
 
 ## Not decided yet
 
-- **An index file on disk.** It waits for the measurement in step 1.
+- **An index file on disk for a cold pass.** A warm pass does not need one.
+  The first pass after a restart reads from the disk and is not measured
+  yet. If it is far above 3 seconds, the index file comes back for that
+  case.
 - **MCP over HTTP.** The HTTP server can serve MCP at `/mcp` for clients
   that connect to a running server. It waits until a client needs it.
 - **MCP Apps.** This official MCP extension lets a tool show an HTML view
