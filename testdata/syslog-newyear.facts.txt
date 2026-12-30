@@ -1,0 +1,10 @@
+family: syslog
+place: start
+lines: 16
+records: 16
+first_time: Dec 31 23:58:07
+last_time: Jan  1 00:03:12
+first_time_iso: 2026-12-31T23:58:07
+last_time_iso: 2027-01-01T00:03:12
+year_of_last_record: 2027
+newyear_after_line: 8

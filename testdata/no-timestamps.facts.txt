@@ -1,0 +1,6 @@
+family: none
+place: none
+lines: 18
+records: 0
+date_in_text_lines: 9, 16
+ten_digits_line: 14

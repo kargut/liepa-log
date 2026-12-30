@@ -1,0 +1,10 @@
+2026-03-14 09:15:01.874 INFO  Starting cache-warmer 0.4.2
+2026-03-14 09:15:02.187 INFO  Connected to cache at cache.example.com:6379
+2026-03-14 09:15:02.196 INFO  Started in 322 ms
+2026-03-14 09:15:03.907 INFO  Warming 600 keys in 3 batches
+2026-03-14 09:15:05.215 INFO  Batch 1 of 3 done: 200 keys
+2026-03-14 09:15:06.630 INFO  Batch 2 of 3 done: 200 keys
+2026-03-14 09:15:07.102 WARN  Memory at 91 percent of the limit
+2026-03-14 09:15:07.588 ERROR Out of memory in batch 3 after 71 keys
+2026-03-14 09:15:07.590 INFO  Writing state to /var/demo/warmer.state
+2026-03-14 09:15:07.594 INFO  Stopping

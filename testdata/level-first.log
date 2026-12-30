@@ -1,0 +1,15 @@
+INFO  2026-03-14 09:15:02.123 Started
+INFO  2026-03-14 09:15:02.130 Relay is mail.example.com:587
+DEBUG 2026-03-14 09:15:02.131 Queue folder /var/demo/outbox holds 3 messages
+INFO  2026-03-14 09:15:04.560 Message 7001 sent in 412 ms
+INFO  2026-03-14 09:15:05.012 Message 7002 sent in 388 ms
+WARN  2026-03-14 09:15:10.027 Relay did not answer in 5000 ms
+ERROR 2026-03-14 09:15:10.028 Message 7003 not sent: relay timed out
+INFO  2026-03-14 09:15:10.030 Message 7003 goes back to the queue, attempt 2 in 20 s
+DEBUG 2026-03-14 09:15:20.004 Queue folder /var/demo/outbox holds 1 message
+INFO  2026-03-14 09:15:30.031 Message 7003: attempt 2
+WARN  2026-03-14 09:15:35.040 Relay did not answer in 5000 ms
+ERROR 2026-03-14 09:15:35.041 Message 7003 not sent: relay timed out
+INFO  2026-03-14 09:15:35.043 Message 7003 goes back to the queue, attempt 3 in 40 s
+INFO  2026-03-14 09:16:15.044 Message 7003: attempt 3
+INFO  2026-03-14 09:16:15.391 Message 7003 sent in 347 ms

@@ -1,0 +1,20 @@
+2026-03-14T09:15:04.210Z INFO label-service Starting label-service 3.2.0 on win-7.example.com
+2026-03-14T09:15:04.655Z INFO label-service Printer LP-2 at 192.0.2.61 is ready
+2026-03-14T09:15:04.702Z INFO label-service Started in 492 ms
+2026-03-14T09:15:09.118Z INFO label-service Job 301 received: 40 labels
+2026-03-14T09:15:12.540Z INFO label-service Job 301 printed in 3422 ms
+2026-03-14T09:15:20.006Z INFO label-service Job 302 received: 120 labels
+2026-03-14T09:15:26.871Z WARN label-service Printer LP-2 reports low paper
+2026-03-14T09:15:31.330Z ERROR label-service Printer LP-2 is out of paper after 87 labels of job 302
+2026-03-14T09:15:31.334Z INFO label-service Job 302 paused
+2026-03-14T09:15:40.012Z INFO label-service Job 303 received: 15 labels
+2026-03-14T09:15:40.015Z INFO label-service Job 303 waits behind job 302
+2026-03-14T09:16:01.330Z WARN label-service Printer LP-2 still out of paper after 30 s
+2026-03-14T09:16:31.331Z WARN label-service Printer LP-2 still out of paper after 60 s
+2026-03-14T09:16:48.907Z INFO label-service Printer LP-2 has paper again
+2026-03-14T09:16:49.120Z INFO label-service Job 302 goes on at label 88
+2026-03-14T09:16:52.468Z INFO label-service Job 302 printed in 92462 ms
+2026-03-14T09:16:52.470Z INFO label-service Job 303 started
+2026-03-14T09:16:53.905Z INFO label-service Job 303 printed in 1435 ms
+2026-03-14T09:16:54.012Z INFO label-service Queue is empty
+2026-03-14T09:17:24.013Z INFO label-service Printer LP-2 idle for 30 s

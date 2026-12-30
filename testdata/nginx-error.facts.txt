@@ -1,0 +1,8 @@
+family: datetime
+place: start
+lines: 15
+records: 15
+first_time: 2026/03/14 09:15:02
+last_time: 2026/03/14 09:16:25
+first_time_iso: 2026-03-14T09:15:02
+last_time_iso: 2026-03-14T09:16:25

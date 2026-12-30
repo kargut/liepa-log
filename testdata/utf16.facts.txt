@@ -1,0 +1,2 @@
+refused: utf-16
+lines: 5

@@ -1,8 +1,12 @@
 family: syslog
+place: start
 lines: 44
 records: 44
 first_time: Mar 14 09:15:04
 last_time: Mar 14 09:19:40
+first_time_iso: 2026-03-14T09:15:04
+last_time_iso: 2026-03-14T09:19:40
+year_of_last_record: 2026
 gap_after_line: 22
 gap_seconds: 90
 same_time_lines: 18, 19

@@ -1,0 +1,10 @@
+family: iso8601
+place: start
+lines: 20
+records: 20
+first_time: 2026-03-14T09:15:05.100Z
+last_time: 2026-03-14T09:15:21.300Z
+first_time_iso: 2026-03-14T09:15:05.100Z
+last_time_iso: 2026-03-14T09:15:21.300Z
+out_of_order: 3
+out_of_order_lines: 6, 11, 17

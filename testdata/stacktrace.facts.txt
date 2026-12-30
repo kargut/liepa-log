@@ -1,0 +1,12 @@
+family: datetime
+place: start
+lines: 31
+records: 12
+first_time: 2026-03-14 09:15:02,118
+last_time: 2026-03-14 09:16:40,907
+first_time_iso: 2026-03-14T09:15:02.118
+last_time_iso: 2026-03-14T09:16:40.907
+lines_before_first_record: 2
+record_lines: 3, 4, 5, 6, 9, 10, 11, 18, 19, 20, 30, 31
+longest_record_lines: 10
+trap_line: 16

@@ -1,0 +1,16 @@
+Dec 31 23:58:07 demo-host archived[902]: INFO Started in 310 ms
+Dec 31 23:58:08 demo-host archived[902]: INFO Year-end archive of /srv/demo/ledger begins
+Dec 31 23:58:31 demo-host archived[902]: INFO Packed 4 of 12 months
+Dec 31 23:58:55 demo-host archived[902]: INFO Packed 8 of 12 months
+Dec 31 23:59:20 demo-host archived[902]: WARN December is still open, waiting for midnight
+Dec 31 23:59:30 demo-host cron[211]: INFO (demo) CMD (/usr/local/bin/close-year)
+Dec 31 23:59:58 demo-host close-year[1377]: INFO Ledger of the old year locked for writing
+Dec 31 23:59:59 demo-host close-year[1377]: INFO Waiting for midnight
+Jan  1 00:00:00 demo-host close-year[1377]: INFO Ledger of the new year opened
+Jan  1 00:00:01 demo-host archived[902]: INFO December closed, packing goes on
+Jan  1 00:00:26 demo-host archived[902]: INFO Packed 12 of 12 months
+Jan  1 00:00:27 demo-host archived[902]: INFO Sending ledger.tar to backup.example.com
+Jan  1 00:01:40 demo-host archived[902]: ERROR Connection to backup.example.com lost at 61 percent
+Jan  1 00:01:45 demo-host archived[902]: INFO Sending again from 61 percent
+Jan  1 00:03:11 demo-host archived[902]: INFO Sent 1 file, 388 MB
+Jan  1 00:03:12 demo-host archived[902]: INFO Year-end archive done in 304 s

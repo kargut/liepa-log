@@ -1,0 +1,8 @@
+﻿2026-03-14T09:15:06.300Z INFO settings-sync Starting settings-sync 1.1.0
+2026-03-14T09:15:06.512Z INFO settings-sync Reading 3 files from \\files.example.com\settings
+2026-03-14T09:15:06.840Z INFO settings-sync printers.ini: 12 keys, no change
+2026-03-14T09:15:07.095Z INFO settings-sync shares.ini: 8 keys, 2 changed
+2026-03-14T09:15:07.101Z WARN settings-sync shares.ini: key "scan" names a folder that does not exist
+2026-03-14T09:15:07.377Z ERROR settings-sync users.ini: line 14 is not a key and a value
+2026-03-14T09:15:07.380Z INFO settings-sync 2 of 3 files applied
+2026-03-14T09:15:07.385Z INFO settings-sync Done in 1085 ms

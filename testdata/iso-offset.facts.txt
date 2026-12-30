@@ -1,0 +1,8 @@
+family: iso8601
+place: start
+lines: 12
+records: 12
+first_time: 2026-03-14T11:15:02.123456+02:00
+last_time: 2026-03-14T11:15:10.000109+02:00
+first_time_iso: 2026-03-14T09:15:02.123456Z
+last_time_iso: 2026-03-14T09:15:10.000109Z

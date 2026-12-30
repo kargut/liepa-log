@@ -1,0 +1,12 @@
+1773479702.250 main Started 2 workers on the queue reports at queue.example.com
+1773479702.981 worker-1 Job 16 taken: report for week 10
+1773479703.004 worker-2 Job 17 taken: report for week 11
+1773479705.730 worker-2 Job 17 done in 2726 ms
+1773479705.742 worker-2 Job 18 taken: report for month 2
+1773479706.415 worker-1 Job 16 failed: the data of week 10 is locked
+1773479706.420 worker-1 Job 16 goes back to the queue
+1773479709.118 worker-2 Job 18 done in 3376 ms
+1773479709.130 worker-2 Job 16 taken: report for week 10, attempt 2
+1773479711.902 worker-2 Job 16 done in 2772 ms
+1773479711.910 main Queue is empty
+1773479741.911 main No job for 30 s, the workers sleep

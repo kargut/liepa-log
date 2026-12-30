@@ -1,10 +1,13 @@
 family: epoch
+place: start
 lines: 46
 records: 46
 first_time: 1773479705640
 first_time_utc: 2026-03-14T09:15:05.640Z
 last_time: 1773479891752
 last_time_utc: 2026-03-14T09:18:11.752Z
+first_time_iso: 2026-03-14T09:15:05.640Z
+last_time_iso: 2026-03-14T09:18:11.752Z
 gap_after_line: 26
 gap_seconds: 90
 same_time_lines: 17, 18

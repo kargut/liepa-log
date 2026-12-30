@@ -1,0 +1,20 @@
+2026-03-14T09:15:05.100Z INFO gateway Starting gateway 5.0.2, collecting lines from 2 workers
+2026-03-14T09:15:05.420Z INFO worker-a Connected to gateway.example.com
+2026-03-14T09:15:05.433Z INFO worker-b Connected to gateway.example.com
+2026-03-14T09:15:07.250Z INFO worker-a Request 501 GET /prices took 41 ms
+2026-03-14T09:15:07.812Z INFO worker-b Request 502 GET /stock took 388 ms
+2026-03-14T09:15:07.640Z INFO worker-a Request 503 GET /prices took 37 ms
+2026-03-14T09:15:09.004Z INFO worker-a Request 504 POST /orders took 120 ms
+2026-03-14T09:15:10.377Z WARN worker-b Request 505 GET /stock took 1204 ms
+2026-03-14T09:15:11.020Z INFO worker-a Request 506 GET /prices took 39 ms
+2026-03-14T09:15:12.951Z ERROR worker-b Request 507 GET /stock failed: no answer from stock.example.com in 2000 ms
+2026-03-14T09:15:12.118Z INFO worker-a Request 508 GET /prices took 44 ms
+2026-03-14T09:15:13.300Z WARN gateway 2 lines of worker-a came late: its buffer holds lines for up to 1 s
+2026-03-14T09:15:14.062Z INFO worker-a Request 509 POST /orders took 131 ms
+2026-03-14T09:15:15.480Z INFO worker-b Request 510 GET /stock took 95 ms
+2026-03-14T09:15:16.207Z INFO worker-a Request 511 GET /prices took 40 ms
+2026-03-14T09:15:17.930Z INFO worker-b Request 512 GET /stock took 310 ms
+2026-03-14T09:15:17.925Z INFO worker-a Request 513 GET /prices took 38 ms
+2026-03-14T09:15:19.611Z INFO gateway Buffer of worker-a turned off
+2026-03-14T09:15:20.044Z INFO worker-b Request 514 GET /stock took 88 ms
+2026-03-14T09:15:21.300Z INFO gateway 14 requests in 16 s, 1 failed, 3 lines late

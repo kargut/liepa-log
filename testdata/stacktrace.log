@@ -1,0 +1,31 @@
+==== invoice-import 1.8.0 ====
+build 418 on import-1.example.com, settings from /etc/demo/import.properties
+2026-03-14 09:15:02,118 [main] INFO  Starting the morning import: 3 files
+2026-03-14 09:15:02,733 [main] INFO  Database pool ready: 4 connections to db.example.com
+2026-03-14 09:15:03,204 [worker-1] INFO  Reading customers.csv: 420 rows
+2026-03-14 09:15:04,871 [worker-1] WARN  Skipped 2 rows of customers.csv:
+  row 118 has no customer number
+  row 305 has a date of birth in the future
+2026-03-14 09:15:05,015 [worker-1] INFO  customers.csv done: 418 rows written
+2026-03-14 09:15:05,446 [worker-2] INFO  Reading payments.csv: 96 rows
+2026-03-14 09:15:05,982 [worker-2] ERROR Could not read row 57 of payments.csv: ParseError: "12,50 EUR" is not a number
+    at parse_amount (import/fields:64)
+    at parse_row (import/rows:212)
+    at read_chunk (import/chunks:87)
+    at import_file (import/job:41)
+    at run_job (scheduler/run:130) planned for 2026-03-14 09:15:00
+    at worker_loop (scheduler/pool:58)
+2026-03-14 09:15:06,307 [worker-2] INFO  payments.csv done: 95 rows written, 1 failed
+2026-03-14 09:15:06,520 [worker-1] INFO  Reading invoices.csv: 1500 rows
+2026-03-14 09:16:35,512 [worker-1] ERROR Could not save batch 3 of invoices.csv: StoreError: no connection in the pool
+    at take_connection (db/pool:141)
+    at save_batch (import/store:63)
+    at import_file (import/job:52)
+    at run_job (scheduler/run:130)
+
+Caused by: TimeoutError: no answer from db.example.com:5432 in 5000 ms
+    at connect_socket (net/socket:204)
+    at dial (net/dial:39)
+    at open_connection (db/pool:77)
+2026-03-14 09:16:40,661 [worker-1] INFO  Batch 3 of invoices.csv saved on attempt 2
+2026-03-14 09:16:40,907 [main] INFO  Import finished: 3 files, 1 row failed and 2 skipped

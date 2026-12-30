@@ -1,0 +1,9 @@
+family: iso8601
+place: start
+lines: 20
+records: 20
+first_time: 2026-03-14T09:15:04.210Z
+last_time: 2026-03-14T09:17:24.013Z
+first_time_iso: 2026-03-14T09:15:04.210Z
+last_time_iso: 2026-03-14T09:17:24.013Z
+crlf_lines: 20

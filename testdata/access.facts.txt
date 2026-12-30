@@ -1,8 +1,11 @@
 family: access
+place: bracket
 lines: 52
 records: 52
 first_time: 14/Mar/2026:09:15:02 +0200
 last_time: 14/Mar/2026:09:19:46 +0200
+first_time_iso: 2026-03-14T07:15:02Z
+last_time_iso: 2026-03-14T07:19:46Z
 gap_after_line: 27
 gap_seconds: 90
 same_time_lines: 21, 22

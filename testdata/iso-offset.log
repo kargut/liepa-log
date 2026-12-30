@@ -1,0 +1,12 @@
+2026-03-14T11:15:02.123456+02:00 INFO Started
+2026-03-14T11:15:02.124810+02:00 INFO Clock source is ntp.example.com
+2026-03-14T11:15:03.500001+02:00 INFO Sensor 1 at 192.0.2.71 answers
+2026-03-14T11:15:03.500940+02:00 INFO Sensor 2 at 192.0.2.72 answers
+2026-03-14T11:15:04.000117+02:00 INFO Sample 1: 21.4 C and 21.9 C
+2026-03-14T11:15:05.000102+02:00 INFO Sample 2: 21.4 C and 22.0 C
+2026-03-14T11:15:06.500131+02:00 WARN Sample 3: sensor 2 did not answer in 500000 us
+2026-03-14T11:15:07.500098+02:00 ERROR Sample 4: sensor 2 did not answer, 2 in a row
+2026-03-14T11:15:07.500350+02:00 INFO Sensor 2 marked as down
+2026-03-14T11:15:08.000120+02:00 INFO Sample 5: 21.5 C, sensor 2 is down
+2026-03-14T11:15:09.431077+02:00 INFO Sensor 2 answers again, it was down for 1930727 us
+2026-03-14T11:15:10.000109+02:00 INFO Sample 6: 21.5 C and 22.1 C

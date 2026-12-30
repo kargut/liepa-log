@@ -1,8 +1,10 @@
 # Sample logs
 
-Five small invented logs, one for each timestamp family that liepa-log
-reads. Steps 2 and 3 test the timestamp parsers and the time questions
-against them. Each file is short enough to check by reading.
+Nineteen small invented logs. Five are easy: one for each timestamp family
+that liepa-log reads, and every line is a record. Fourteen are hard: one for
+each case that step 2 must read right. Steps 2 and 3 test the line reader,
+the timestamp parsers and the time questions against them. Each file is
+short enough to check by reading.
 
 Every byte here is invented. No line comes from a real system. Hosts and
 addresses use only the reserved example ranges: `example.com`,
@@ -10,8 +12,8 @@ addresses use only the reserved example ranges: `example.com`,
 
 ## The files
 
-All five describe the same morning, 14 March 2026, starting a few seconds
-after 09:15:00.
+The five easy files all describe the same morning, 14 March 2026, starting
+a few seconds after 09:15:00.
 
 | File | Family | Lines | The story |
 |---|---|---|---|
@@ -21,7 +23,7 @@ after 09:15:00.
 | `access.log` | Web server format with a zone, not at the start of the line | 52 | A shop answers visitors, fails with five 5xx responses and comes back |
 | `epoch.log` | Milliseconds since 1970 in UTC | 46 | A thumbnail worker fails two uploads, sleeps on an empty queue and wakes up |
 
-In every file:
+In each of the five:
 
 - Every line is one record, and times only go up.
 - Lines end with `\n`, the last line too. The text is UTF-8.
@@ -41,10 +43,13 @@ in this order.
 
 ```
 family: iso8601
+place: start
 lines: 48
 records: 48
 first_time: 2026-03-14T09:15:03.482Z
 last_time: 2026-03-14T09:19:10.642Z
+first_time_iso: 2026-03-14T09:15:03.482Z
+last_time_iso: 2026-03-14T09:19:10.642Z
 gap_after_line: 27
 gap_seconds: 90
 same_time_lines: 13, 14
@@ -55,15 +60,26 @@ non_ascii_line: 11
 ```
 
 - `family` is one of `iso8601`, `datetime`, `syslog`, `access`, `epoch`.
+- `place` says where in the line the timestamp is: `start`, `column <n>` or
+  `bracket`. It is `start` in four of the five, and `bracket` in
+  `access.facts.txt`.
 - `first_time` and `last_time` are written exactly as the file writes them.
   `epoch.facts.txt` has a second line after each, `first_time_utc` and
   `last_time_utc`, in ISO 8601.
+- `first_time_iso` and `last_time_iso` are the same two times as liepa-log
+  writes them back: ISO 8601 with `T`. A time with a zone is converted to
+  UTC and ends with `Z`. A time without a zone has none. In
+  `epoch.facts.txt` they come after `last_time_utc` and say the same as the
+  two `_utc` keys.
 - `gap_after_line` is the line of the record before the 90 seconds.
 - `repeated_text` has `<n>` where the number changes.
 - `errors` counts the ERROR records. In `access.log` it counts the
   responses with a 5xx status. In `epoch.log` the level is written
   `level=error`.
 - `non_ascii_line` is `none` in the four files that have no such line.
+
+`syslog.facts.txt` has one more key after `last_time_iso`:
+`year_of_last_record: 2026`. A syslog line has no year.
 
 Line numbers start at 1.
 
@@ -75,17 +91,82 @@ Line numbers start at 1.
   as `upsmon[811]: WARN Battery at 96 percent`. Plain syslog has no level
   in the line.
 
+## The hard files
+
+Fourteen files, one for each hard case of step 2. Each has at most 40
+lines. Unless the table says otherwise: every line is a record, lines end
+with `\n`, the last line too, the text is UTF-8, times only go up, and the
+morning is 14 March 2026 from 09:15.
+
+| File | Family and place | Lines | What is hard |
+|---|---|---|---|
+| `stacktrace.log` | `datetime` at the start | 31 | Twelve records under a banner of two lines, with two stack traces and one message of three lines |
+| `crlf.log` | `iso8601` at the start | 20 | Every line ends with `\r\n` |
+| `no-newline.log` | `datetime` at the start | 10 | The last line has no line end |
+| `no-timestamps.txt` | none | 18 | Plain text, with two dates inside sentences and one line that starts with ten digits |
+| `bom.log` | `iso8601` at the start | 8 | The file starts with the UTF-8 byte order mark |
+| `utf16.log` | none | 5 | UTF-16, little endian, with its byte order mark: the file is refused |
+| `invalid-utf8.log` | `datetime` at the start | 8 | Two lines have a byte that is not UTF-8 |
+| `bracket.log` | `datetime` at column 1 | 15 | The time stands between `[` and `]` at the start of the line |
+| `nginx-error.log` | `datetime` at the start | 15 | `/` in the date, and a `[` right after the time |
+| `level-first.log` | `datetime` at column 6 | 15 | A level of five characters before the time |
+| `syslog-newyear.log` | `syslog` at the start | 16 | The year changes from 2026 to 2027 after line 8 |
+| `out-of-order.log` | `iso8601` at the start | 20 | Three records are earlier than the record before them |
+| `epoch-seconds.log` | `epoch` at the start | 12 | Seconds with three digits after the point |
+| `iso-offset.log` | `iso8601` at the start | 12 | Microseconds, and the zone `+02:00` |
+
+Each has its facts in `<name>.facts.txt`, where the name is the file name
+without its extension. The first eight keys are the same in every file, in
+this order: `family`, `place`, `lines`, `records`, `first_time`,
+`last_time`, `first_time_iso`, `last_time_iso`. Two files differ:
+
+- **`no-timestamps.facts.txt`** has `family: none`, `place: none`, `lines`
+  and `records: 0`, and no time keys.
+- **`utf16.facts.txt`** has only `refused: utf-16` and `lines: 5`.
+
+Four things to know before writing a test:
+
+- **`bracket.log` has the place `column 1`, not `bracket`.** Every line
+  votes for both, and a column wins a tie. `access.log` has the place
+  `bracket`, because its `[` is not at the same byte in every line.
+- **`first_time` and `last_time` belong to the first and the last record of
+  the file.** In `out-of-order.log` these are also the earliest and the
+  latest time. Each record after a late one is later than every record
+  before it.
+- **`syslog-newyear.log` starts on 31 December 2026,** not on 14 March.
+- **`iso-offset.log` starts at 11:15 as written,** which is 09:15 in UTC.
+
+A file that grows and a line over 1 MB are not here. The tests build them.
+
+## Keys that only some facts files have
+
+| Key | In the facts of | Means |
+|---|---|---|
+| `lines_before_first_record` | `stacktrace.log` | The lines of the banner. They belong to no record |
+| `record_lines` | `stacktrace.log` | The first line of every record, with commas |
+| `longest_record_lines` | `stacktrace.log` | How many lines the longest record has, with its first line |
+| `trap_line` | `stacktrace.log` | The trace line that has a date and a time in its text. It starts no record |
+| `crlf_lines` | `crlf.log` | The lines that end with `\r\n` |
+| `ends_with_line_end` | `no-newline.log` | `no` |
+| `date_in_text_lines` | `no-timestamps.txt` | The two lines with a date and a time inside a sentence |
+| `ten_digits_line` | `no-timestamps.txt` | The line that starts with `0000481516`. Read as seconds, that is a day in 1970, which is not a valid year |
+| `byte_order_mark` | `bom.log` | `utf-8` |
+| `refused` | `utf16.log` | `utf-16` |
+| `invalid_lines` | `invalid-utf8.log` | The lines with a byte that is not UTF-8: `0xFF` inside line 3, and `0xC4` at the end of line 6 |
+| `year_of_last_record` | `syslog.log`, `syslog-newyear.log` | The year a test must name, because the file does not |
+| `newyear_after_line` | `syslog-newyear.log` | The last line of 2026 |
+| `out_of_order` | `out-of-order.log` | How many records are earlier than the record before them |
+| `out_of_order_lines` | `out-of-order.log` | The lines of those records |
+
+The keys of the hard case come after the eight shared keys. In
+`syslog.facts.txt`, `year_of_last_record` comes after `last_time_iso`.
+
 ## Line ends
 
 `.gitattributes` has the line `testdata/** -text`. Git does not change the
-line ends of anything in this folder, on any system.
+line ends of anything in this folder, on any system. `crlf.log` keeps its
+`\r\n` because of it.
 
-## Not in these files
-
-These hard cases belong to step 2, which writes its own files for them:
-
-- Stack traces, where a record has more than one line.
-- Windows line ends.
-- A file with no timestamps.
-- A file that grows while it is read.
-- Lines out of order.
+Five files have bytes that an editor changes without saying so: `crlf.log`,
+`no-newline.log`, `bom.log`, `utf16.log` and `invalid-utf8.log`. Change them
+with a script that writes bytes, and look at the result with a hex dump.

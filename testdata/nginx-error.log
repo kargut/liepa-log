@@ -1,0 +1,15 @@
+2026/03/14 09:15:02 [notice] 4312#0: worker process 4313 started
+2026/03/14 09:15:02 [notice] 4312#0: worker process 4314 started
+2026/03/14 09:15:09 [warn] 4313#0: *12 request body is buffered to a temporary file, client: 203.0.113.7, server: shop.example.com
+2026/03/14 09:15:31 [error] 4313#0: *17 upstream timed out while reading the response header, client: 203.0.113.7, server: shop.example.com, upstream: "http://192.0.2.20:8080/cart"
+2026/03/14 09:15:33 [error] 4314#0: *19 upstream timed out while reading the response header, client: 198.51.100.23, server: shop.example.com, upstream: "http://192.0.2.20:8080/orders"
+2026/03/14 09:15:40 [error] 4313#0: *21 connect() failed while connecting to upstream, client: 203.0.113.7, server: shop.example.com, upstream: "http://192.0.2.20:8080/cart"
+2026/03/14 09:15:40 [warn] 4313#0: *21 upstream server 192.0.2.20:8080 is temporarily disabled
+2026/03/14 09:15:41 [error] 4314#0: *22 no live upstreams while connecting to upstream, client: 198.51.100.23, server: shop.example.com
+2026/03/14 09:15:44 [error] 4313#0: *24 no live upstreams while connecting to upstream, client: 203.0.113.80, server: shop.example.com
+2026/03/14 09:15:52 [error] 4314#0: *25 no live upstreams while connecting to upstream, client: 203.0.113.7, server: shop.example.com
+2026/03/14 09:16:10 [notice] 4312#0: signal 1 (SIGHUP) received, reconfiguring
+2026/03/14 09:16:10 [notice] 4312#0: worker process 4320 started
+2026/03/14 09:16:10 [notice] 4312#0: worker process 4321 started
+2026/03/14 09:16:11 [notice] 4313#0: gracefully shutting down
+2026/03/14 09:16:25 [info] 4320#0: *2 client 203.0.113.7 closed keepalive connection

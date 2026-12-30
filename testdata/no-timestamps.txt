@@ -1,0 +1,18 @@
+Notes on the settings of the demo import server
+===============================================
+
+The server is import-1.example.com, at 192.0.2.40.
+It runs one import each morning and keeps its logs for 30 days.
+
+Pool size: 4 connections. More than 6 made the database slower.
+Batch size: 500 rows. A batch over 2000 rows hit the lock timeout.
+The lock timeout was raised to 90 s on 2026-03-02 10:30:00 and has held since.
+Retries: 5, with 2 s between them.
+
+Disks
+-----
+0000481516 is the serial number of the spare disk in bay 3.
+Bay 1 and bay 2 hold the mirror. Bay 4 is empty.
+The mirror was last checked at 2026-03-09 06:00:00, with no errors.
+
+Open question: are 30 days of logs enough?

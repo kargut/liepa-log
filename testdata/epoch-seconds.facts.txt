@@ -1,0 +1,8 @@
+family: epoch
+place: start
+lines: 12
+records: 12
+first_time: 1773479702.250
+last_time: 1773479741.911
+first_time_iso: 2026-03-14T09:15:02.250Z
+last_time_iso: 2026-03-14T09:15:41.911Z

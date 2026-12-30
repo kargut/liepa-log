@@ -1,0 +1,15 @@
+[2026-03-14 09:15:02] INFO Started in 640 ms
+[2026-03-14 09:15:03] INFO Watching queue builds at queue.example.com
+[2026-03-14 09:15:11] INFO Build 88 taken: branch main
+[2026-03-14 09:15:12] INFO Build 88: fetching sources
+[2026-03-14 09:15:19] INFO Build 88: compiling 214 files
+[2026-03-14 09:15:47] WARN Build 88: 3 warnings in module report
+[2026-03-14 09:15:48] INFO Build 88: running 530 tests
+[2026-03-14 09:16:20] ERROR Build 88: test [date_format] failed: expected 14.03.2026, got 03/14/2026
+[2026-03-14 09:16:21] ERROR Build 88 failed after 70 s
+[2026-03-14 09:16:30] INFO Build 89 taken: branch fix-date-format
+[2026-03-14 09:16:31] INFO Build 89: fetching sources
+[2026-03-14 09:16:37] INFO Build 89: compiling 214 files
+[2026-03-14 09:17:04] INFO Build 89: running 531 tests
+[2026-03-14 09:17:35] INFO Build 89: all tests passed
+[2026-03-14 09:17:36] INFO Build 89 done in 66 s
