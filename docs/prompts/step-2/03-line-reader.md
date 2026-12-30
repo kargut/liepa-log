@@ -2,10 +2,10 @@
 
 Everything the core does with a file starts with its lines: which bytes are
 line 48,213, and where does it start. Build the one reader that hands out
-the lines of a file through a single buffer of 1 MB, with the number and the
-offset of each. The pass of prompt 5 visits every line with it, and
-`read_lines` of prompt 6 starts in the middle and stops early. This prompt
-knows nothing of timestamps.
+the lines of a file through a single buffer, with 1 MB for lines, and with
+the number and the offset of each. The pass of prompt 5 visits every line
+with it, and `read_lines` of prompt 6 starts in the middle and stops early.
+This prompt knows nothing of timestamps.
 
 Read these first, and take the decisions from them:
 
@@ -36,20 +36,25 @@ For every line, the reader gives:
   At most the first 1 MB of them.
 - **Its full length in bytes,** which is larger than the bytes given only
   for a line over 1 MB.
-- **Whether it ended with `\r\n`,** and whether it had a line end at all.
+- **How it ended:** with `\n`, with `\r\n`, or with no line end. This is
+  one value with three cases, not two flags.
 
 ## What the reader does
 
 - **It reads from anything that implements `std::io::Read`.** A file is the
   usual case. Tests use bytes in memory.
-- **One buffer.** Its size is 1 MB, and a test can make it smaller. The
-  longest line the reader hands on whole is as long as the buffer.
+- **One buffer.** It has 1 MB for lines, and a test can make that smaller.
+  The longest line the reader hands on whole is as long as that part.
+- **64 KB behind the lines.** They hold bytes that are read and belong to
+  no line yet: the first three bytes of a file, and what is read while the
+  rest of a long line is skipped. A line never uses them. The buffer is
+  allocated once, with both parts, and never grows.
 - **A line that crosses the end of the buffer** is not read twice: its
   first part moves to the start of the buffer, and the next read fills in
   behind it.
-- **A line longer than the buffer** is handed on as its first part. The
-  reader skips to its end without keeping the rest, and counts every byte.
-  The buffer never grows.
+- **A line longer than the part for lines** is handed on as its first part.
+  The rest is read through the 64 KB, counted and not kept. What was read
+  past its line end stays there for the next line.
 - **It starts at byte 0, or at a known line.** The caller gives the offset
   and the number of that line, after seeking there. This is how a
   checkpoint is used.
@@ -59,8 +64,9 @@ For every line, the reader gives:
 - **It reads up to a given offset** and no further, even when the file has
   more. A line that is cut by that offset is handed on as a last line with
   no line end.
-- **It asks a function whether to stop,** once before each read into the
-  buffer. On yes it ends with an error of its own kind.
+- **It asks a function whether to stop,** once before each read of the
+  source: for each buffer, for the three bytes at byte 0, and again after a
+  read that was interrupted. On yes it ends with an error of its own kind.
 - **A read that was interrupted is tried again.** A short read is not the
   end of the file.
 - **It serves two callers:** one that visits every line as fast as
@@ -87,7 +93,7 @@ input.
   lines of 0 to 200 bytes, empty lines, some with `\r\n`, a `\r` in the
   middle of a line, with and without a last line end. For each of the
   buffer sizes 1, 2, 3, 7, 16, 64 and 4,096: the numbers, the offsets, the
-  bytes, the lengths and the two flags equal the reference. With a buffer
+  bytes, the lengths and the line ends equal the reference. With a buffer
   shorter than a line, the bytes are the first part and the length is full.
 - **Starting at a known line.** For every line of one input: seek to its
   offset, start the reader there with its number, and get the same rest.
@@ -102,8 +108,8 @@ input.
 - **A reader that returns one byte at a time,** and one that returns
   `Interrupted` on every second call, give the same lines.
 - **The files of `testdata/`:** for `crlf.log`, `no-newline.log` and
-  `bom.log`, the lines and the flags against their facts. Skip a file that
-  is not there yet, and say so in the report.
+  `bom.log`, the lines and their line ends against their facts. Skip a file
+  that is not there yet, and say so in the report.
 - **A generated log.** `core` gains `liepa-log-testgen` as a development
   dependency. For a log of 4 MB: the lines and the longest line equal the
   facts, and the offset of every line is where the reference puts it.

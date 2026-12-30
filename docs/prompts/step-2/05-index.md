@@ -36,7 +36,7 @@ so it is not written for the index alone.
   offset of that line, its time, and the place and length of its timestamp
   in the line.
 - **For every line** the visitor gets what the line reader knows: the
-  number, the offset, the full length and the two flags.
+  number, the offset, the full length and how the line ended.
 - **A file with no format** has lines and no records.
 - **The visitor is a generic parameter,** not a boxed function. It is
   called twelve million times for 1 GB.

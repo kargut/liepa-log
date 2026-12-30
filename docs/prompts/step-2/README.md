@@ -10,7 +10,7 @@ docs/prompts/step-2/01-hard-files.md".
 |---|--------|----------|-------|
 | 1 | [Hard files](01-hard-files.md) | Fourteen small invented logs for the hard cases, each with its facts. Three more keys in the facts of step 1 | Nothing |
 | 2 | [Time and the five parsers](02-time-and-parsers.md) | `core`: the time type, the calendar, one parser for each family | Nothing |
-| 3 | [The line reader](03-line-reader.md) | `core`: lines from a file through one 1 MB buffer, with offsets | Prompt 2 |
+| 3 | [The line reader](03-line-reader.md) | `core`: lines from a file through one buffer, 1 MB for lines and 64 KB behind them, with offsets | Prompt 2 |
 | 4 | [Detection](04-detection.md) | `core`: the format of a file and its place in the line, the override, the syslog year | Prompts 1 to 3 |
 | 5 | [The index](05-index.md) | `core`: the pass, the checkpoints, the totals, the store that follows a file | Prompt 4 |
 | 6 | [Describe and lines](06-describe-and-lines.md) | `core`: the first two questions, with limits | Prompt 5 |
@@ -166,15 +166,16 @@ and says how many bytes it used.
 
 | Decision | Choice | Why |
 |----------|--------|-----|
-| Reads | `File::read` into one buffer of 1 MB that is used again. No memory mapping | The architecture's rule, and the fastest size measured |
+| Reads | `File::read` into one buffer that is used again and never grows: 1 MB for lines, and 64 KB behind them. No memory mapping | The architecture's rule, and the fastest size measured |
+| The 64 KB | Hold bytes that are read and belong to no line yet: the first three bytes of a file, and what is read while the rest of a line over 1 MB is skipped. A line never uses them | The first 1 MB of a long line must stay in place while its end is looked for |
 | A line ends | At `\n`. A `\r` before it is not part of the line. A `\r` alone ends nothing | Windows and Unix files read the same |
 | The last line | Counts when it has no line end | Many files end so |
 | An empty file | Has 0 lines | |
 | UTF-8 byte order mark | Skipped. It is not part of line 1 | Line 1 must parse |
 | UTF-16 byte order mark | The file is refused: `is UTF-16. liepa-log reads UTF-8` | Windows PowerShell 5 writes such files with `>` |
-| A line over 1 MB | Its first 1 MB is handed on. The rest is skipped and counted | See the five changes above |
+| A line over 1 MB | Its first 1 MB is handed on. The rest is read through the 64 KB, counted and not kept | See the five changes above |
 | How far | To the size the file had when it was opened, read from the open file | A writer that never stops must not hold the pass |
-| Stopping | A function is asked once for each buffer. When it says stop, the pass ends with an error and keeps nothing | The architecture's "a pass can be cancelled" |
+| Stopping | A function is asked once before each read of the file: for each buffer, for the three bytes at the start, and again after a read that was interrupted. When it says stop, the pass ends with an error and keeps nothing | The architecture's "a pass can be cancelled". A read is where a pass can wait |
 
 ### The index
 

@@ -1,6 +1,6 @@
 # liepa-log: architecture
 
-Status: decided, no code yet. Last updated 2026-12-29.
+Status: decided, no code yet. Last updated 2026-12-30.
 
 The idea and the scope are in
 [project-description.md](project-description.md). The order of the work is
@@ -102,7 +102,8 @@ structured content of the MCP result and the HTTP response.
 - **Text is UTF-8.** Bytes that are not valid UTF-8 are replaced in the
   output and never stop a scan.
 - **Long lines are cut in the output,** with a mark, and counted in full.
-  A line over 1 MB is never held whole in memory.
+  A line over 1 MB is never held whole in memory: the reader keeps its
+  first 1 MB and counts the rest.
 
 ### Timestamps
 
@@ -170,8 +171,12 @@ the index stays in memory. The numbers are in
 - **A file that shrank or changed at the start** gets a new index.
 - **Files are read with plain buffered reads,** not memory mapping. On
   Windows a mapped file blocks the application that writes it from rotating
-  or deleting it. The buffer is 1 MB, the fastest of the three sizes in the
-  [scan benchmark](scan-benchmark.md).
+  or deleting it.
+- **The buffer has 1 MB for lines,** the fastest of the three sizes in the
+  [scan benchmark](scan-benchmark.md), and 64 KB behind them. The 64 KB
+  hold bytes that are read and belong to no line yet: the first three bytes
+  of a file, and what is read while the rest of a line over 1 MB is
+  skipped. The buffer is allocated once and never grows.
 
 ### Lines out of order
 

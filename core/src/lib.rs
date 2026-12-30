@@ -2,9 +2,13 @@
 //! It knows nothing of the command line, MCP or HTTP.
 //! Those interfaces call the core and hold no analysis of their own.
 
+mod error;
+mod lines;
 mod time;
 mod timestamp;
 
+pub use error::Error;
+pub use lines::{LINE_BUFFER_BYTES, Line, LineEnd, LineReader};
 pub use time::Time;
 pub use timestamp::{Family, NoYear, Timestamp, When, Zone, parse_timestamp};
 

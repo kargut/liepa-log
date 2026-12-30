@@ -129,6 +129,10 @@ dependencies = [
 [[package]]
 name = "liepa-log-core"
 version = "0.1.0"
+dependencies = [
+ "liepa-log-testgen",
+ "memchr",
+]
 
 [[package]]
 name = "liepa-log-testgen"
