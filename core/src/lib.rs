@@ -2,6 +2,12 @@
 //! It knows nothing of the command line, MCP or HTTP.
 //! Those interfaces call the core and hold no analysis of their own.
 
+mod time;
+mod timestamp;
+
+pub use time::Time;
+pub use timestamp::{Family, NoYear, Timestamp, When, Zone, parse_timestamp};
+
 /// Returns the version of this crate.
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
