@@ -102,6 +102,7 @@ structured content of the MCP result and the HTTP response.
 - **Text is UTF-8.** Bytes that are not valid UTF-8 are replaced in the
   output and never stop a scan.
 - **Long lines are cut in the output,** with a mark, and counted in full.
+  A line over 1 MB is never held whole in memory.
 
 ### Timestamps
 
@@ -113,12 +114,14 @@ structured content of the MCP result and the HTTP response.
   (`29/Dec/2026:11:52:02 +0200`) and epoch seconds or milliseconds.
 - **Parsing is by hand.** Once the format and its place are known, a parser
   written for that format reads the digits. No regular expression runs per
-  line.
+  line. The calendar arithmetic is by hand too.
+- **Syslog has no year.** It comes from the file's modified time, and the
+  user can name it.
 - **Times are compared inside a file,** never with the clock. A time without
   a zone is taken as written. A time with a zone is converted to UTC.
 - **Stored as microseconds** in a 64-bit integer.
-- **An override exists.** The user can name the format when detection is
-  wrong.
+- **An override exists.** The user can name the family and its place in
+  the line when detection is wrong.
 - **A file without timestamps is still readable.** `read_lines`,
   `similar_lines` and `search_log` work. The questions about time say why
   they cannot answer.
@@ -295,13 +298,15 @@ pinned in `Cargo.lock` when the project is scaffolded.
 |---|---|---|---|
 | `memchr` | 2.8 | Finding line ends fast | core |
 | `regex` | 1.13 | User patterns. Matching time is linear in the text, so a pattern cannot hang a scan | core |
-| `jiff` | 1.1 | Calendar arithmetic and formatting of times | core |
 | `serde`, `serde_json` | 1.0 | Results as JSON | core, app, testgen |
 | `clap` | 4.6 | Command line | app |
 | `rmcp` | 3.17 | MCP server | app |
 | `tokio` | 1.55 | Async runtime for the two servers | app |
 | `axum` | 0.8 | HTTP server | app |
 | `rust-embed` | 8.14 | The web UI inside the binary | app |
+
+The core has no crate for dates. It reads five formats and compares times
+inside one file, and thirty lines of calendar arithmetic do that.
 
 Rust is 1.100, the version installed on the development machine. Node.js is
 needed only to build the web UI.
