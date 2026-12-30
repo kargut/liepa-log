@@ -54,22 +54,28 @@ clients.
   expression runs per line.
 - **Syslog has no year.** The last record gets the year of the file's
   modified time. Where the months run from December into January, the
-  records before that point get the year before.
+  records before that point get the year before. `--year` names the year
+  when the modified time is wrong.
 - **Zones:** a time with a zone is converted to UTC. A time without one is
   taken as written.
-- **Override:** `--time-format` names the format when detection is wrong.
+- **Override:** `--time-format` names the family and its place in the
+  line, such as `datetime@8`, when detection is wrong.
 - **Records:** a line with a timestamp in the detected place starts a
   record. The lines under it belong to it.
 - **The pass:** buffered reads, never memory mapping. It keeps a checkpoint
   for every 4,096th line, the totals and the count of records out of order.
+  A line over 1 MB is counted in full and never held whole.
 - **File identity:** path, size, modified time and the first 4 KB. A file
   that grew continues from the old end. A file that shrank is indexed again.
 - **Reading lines:** `read_lines` seeks to the checkpoint before the first
-  line asked for. Invalid UTF-8 is replaced. A line longer than 2,000
-  characters is cut in the output, with a mark.
+  line asked for. It reads by line number, or the last lines of the file.
+  Invalid UTF-8 is replaced. A line longer than 2,000 characters is cut in
+  the output, with a mark.
 - **Limits:** every result carries `total`, `returned` and `truncated`.
 - **Commands:** `liepa-log describe <file>` and
-  `liepa-log lines <file> --start N --count N`, both with `--json`.
+  `liepa-log lines <file>` with `--start N --count N` or `--last N`, both
+  with `--json`.
+- **Prompts:** [docs/prompts/step-2](prompts/step-2/README.md).
 
 **Done when:** tests pass for each of the five sample files, for a file with
 stack traces, a file with Windows line ends, a file with no timestamps and a
