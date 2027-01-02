@@ -3,6 +3,8 @@
 use std::fmt;
 use std::io;
 
+use crate::timestamp::Family;
+
 /// What can go wrong in the core. Each text is written for a user to read.
 #[derive(Debug)]
 pub enum Error {
@@ -12,6 +14,12 @@ pub enum Error {
     Utf16,
     /// The function that is asked whether to stop said yes.
     Stopped,
+    /// The text of a time format is not a family, or a family and a place. The text inside
+    /// is the whole message: it says what is wrong and shows the accepted form.
+    TimeFormat(String),
+    /// A family was named without a place, and no sampled line has a timestamp of that
+    /// family.
+    FamilyNotFound(Family),
 }
 
 impl fmt::Display for Error {
@@ -20,6 +28,15 @@ impl fmt::Display for Error {
             Error::Io(error) => write!(f, "cannot read the file: {error}"),
             Error::Utf16 => f.write_str("the file is UTF-16. liepa-log reads UTF-8"),
             Error::Stopped => f.write_str("the pass was stopped"),
+            Error::TimeFormat(message) => f.write_str(message),
+            Error::FamilyNotFound(family) => {
+                let name = family.name();
+                write!(
+                    f,
+                    "no sampled line has a timestamp of the family {name}. Leave the time \
+                     format out, or name the place too, as in {name}@start"
+                )
+            }
         }
     }
 }

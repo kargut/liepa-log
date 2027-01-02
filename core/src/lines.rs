@@ -17,8 +17,8 @@ pub const LINE_BUFFER_BYTES: usize = 1024 * 1024;
 /// three bytes of a file, and what is read while the rest of a long line is skipped.
 const HELD_BYTES: usize = 64 * 1024;
 
-const UTF8_MARK: [u8; 3] = [0xEF, 0xBB, 0xBF];
-const UTF16_MARKS: [[u8; 2]; 2] = [[0xFF, 0xFE], [0xFE, 0xFF]];
+pub(crate) const UTF8_MARK: [u8; 3] = [0xEF, 0xBB, 0xBF];
+pub(crate) const UTF16_MARKS: [[u8; 2]; 2] = [[0xFF, 0xFE], [0xFE, 0xFF]];
 
 /// How a line ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
