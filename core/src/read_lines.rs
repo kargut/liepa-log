@@ -11,6 +11,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::error::Error;
+use crate::index::Index;
 use crate::lines::{Line, LineReader};
 use crate::store::{IndexOptions, Store, cannot_open};
 
@@ -108,45 +109,11 @@ pub fn read_lines(
         Which::From(start, count) => (start, count.min((lines_in_file + 1).saturating_sub(start))),
     };
 
-    let mut lines = Vec::new();
-    if total > 0 {
-        let last = first + total - 1;
-        // The last checkpoint at or before the first line. Line 1 has one.
-        let after = index
-            .checkpoints
-            .partition_point(|checkpoint| checkpoint.line <= first);
-        let (offset, number) = match after.checked_sub(1) {
-            Some(at) => (index.checkpoints[at].offset, index.checkpoints[at].line),
-            None => (0, 1),
-        };
-
-        let mut file = File::open(path).map_err(|error| cannot_open(path, error))?;
-        file.seek(SeekFrom::Start(offset))
-            .map_err(|error| Error::Io(error).at(path))?;
-        let mut reader = LineReader::at_line(&file, offset, number).up_to(index.file.size);
-
-        let mut used = 0;
-        loop {
-            let Some(line) = reader.next_line().map_err(|error| error.at(path))? else {
-                // The index counted more lines than the file holds now.
-                return Err(Error::Changed(path.to_owned()));
-            };
-            if line.number < first {
-                continue;
-            }
-            let text = text_of(&line);
-            let bytes = text.text.len() as u64;
-            // The first line is always returned.
-            if !lines.is_empty() && used + bytes > asked.max_bytes {
-                break;
-            }
-            used += bytes;
-            lines.push(text);
-            if line.number == last {
-                break;
-            }
-        }
-    }
+    let lines = if total > 0 {
+        lines_from(path, &index, first, first + total - 1, asked.max_bytes)?
+    } else {
+        Vec::new()
+    };
 
     let returned = lines.len() as u64;
     let next_line = lines
@@ -162,6 +129,79 @@ pub fn read_lines(
         next_line,
         lines,
     })
+}
+
+/// Reads the lines `first` to `last` of the file that `index` is the index of, as far as
+/// `max_bytes` lets the texts add up. The first line is always returned.
+///
+/// Both lines exist: `first` is 1 or more and not after `last`, and `last` is a line that
+/// the index counted. When the file holds fewer lines now, the error is
+/// [`Error::Changed`].
+pub(crate) fn lines_from(
+    path: &Path,
+    index: &Index,
+    first: u64,
+    last: u64,
+    max_bytes: u64,
+) -> Result<Vec<TextLine>, Error> {
+    // The last checkpoint at or before the first line. Line 1 has one.
+    let after = index
+        .checkpoints
+        .partition_point(|checkpoint| checkpoint.line <= first);
+    let (offset, number) = match after.checked_sub(1) {
+        Some(at) => (index.checkpoints[at].offset, index.checkpoints[at].line),
+        None => (0, 1),
+    };
+
+    let mut file = File::open(path).map_err(|error| cannot_open(path, error))?;
+    file.seek(SeekFrom::Start(offset))
+        .map_err(|error| Error::Io(error).at(path))?;
+    let mut reader = LineReader::at_line(&file, offset, number).up_to(index.file.size);
+
+    let mut lines = Vec::new();
+    let mut used = 0;
+    loop {
+        let Some(line) = reader.next_line().map_err(|error| error.at(path))? else {
+            // The index counted more lines than the file holds now.
+            return Err(Error::Changed(path.to_owned()));
+        };
+        if line.number < first {
+            continue;
+        }
+        let text = text_of(&line);
+        let bytes = text.text.len() as u64;
+        // The first line is always returned.
+        if !lines.is_empty() && used + bytes > max_bytes {
+            break;
+        }
+        used += bytes;
+        lines.push(text);
+        if line.number == last {
+            break;
+        }
+    }
+    Ok(lines)
+}
+
+/// The value of an option that has limits, or its default when the caller named none. A
+/// value outside the limits is an error, and never changed without a word.
+pub(crate) fn limited(
+    option: &'static str,
+    value: Option<u64>,
+    default: u64,
+    min: u64,
+    max: u64,
+) -> Result<u64, Error> {
+    match value {
+        None => Ok(default),
+        Some(value) if (min..=max).contains(&value) => Ok(value),
+        Some(value) => Err(Error::OutOfRange {
+            option,
+            value,
+            min,
+            max,
+        }),
+    }
 }
 
 /// The options of a caller, checked and with the defaults filled in.
@@ -181,27 +221,15 @@ impl Asked {
     /// Checks the options. A value outside its limits is an error, and never changed
     /// without a word.
     fn of(options: &LinesOptions) -> Result<Asked, Error> {
-        let limited = |option: &'static str, value: Option<u64>, default: u64, max: u64| match value
-        {
-            None => Ok(default),
-            Some(value) if (1..=max).contains(&value) => Ok(value),
-            Some(value) => Err(Error::OutOfRange {
-                option,
-                value,
-                min: 1,
-                max,
-            }),
-        };
-
         let lines = match options.last {
             Some(_) if options.start.is_some() => return Err(Error::LastWith("start")),
             Some(_) if options.count.is_some() => return Err(Error::LastWith("count")),
-            Some(_) => Which::Last(limited("last", options.last, DEFAULT_LINES, MAX_LINES)?),
+            Some(_) => Which::Last(limited("last", options.last, DEFAULT_LINES, 1, MAX_LINES)?),
             None => {
                 if options.start == Some(0) {
                     return Err(Error::StartIsZero);
                 }
-                let count = limited("count", options.count, DEFAULT_LINES, MAX_LINES)?;
+                let count = limited("count", options.count, DEFAULT_LINES, 1, MAX_LINES)?;
                 Which::From(options.start.unwrap_or(1), count)
             }
         };
@@ -209,19 +237,33 @@ impl Asked {
             "max_bytes",
             options.max_bytes,
             DEFAULT_MAX_BYTES,
+            1,
             MAX_MAX_BYTES,
         )?;
         Ok(Asked { lines, max_bytes })
     }
 }
 
-/// The text of a line: at most 2,000 characters, with invalid UTF-8 replaced.
-///
-/// Only the first 8,000 bytes of the line are looked at. A character that those bytes cut
-/// in two is not an invalid one: it is left out.
+/// The text of a line, as an answer holds it.
 fn text_of(line: &Line<'_>) -> TextLine {
-    let head = &line.bytes[..line.bytes.len().min(LINE_HEAD_BYTES)];
-    let head_is_cut = (head.len() as u64) < line.len;
+    let (text, cut_bytes) = line_text(line.bytes, line.len);
+    TextLine {
+        line: line.number,
+        text,
+        cut_bytes,
+    }
+}
+
+/// The text of a line: at most 2,000 characters, with invalid UTF-8 replaced. With it comes
+/// the number of bytes of the line that the text leaves out, or nothing when the line was
+/// not cut.
+///
+/// `bytes` are the bytes that the line reader handed on, and `len` is the full length of
+/// the line. Only the first 8,000 bytes are looked at. A character that those bytes cut in
+/// two is not an invalid one: it is left out.
+pub(crate) fn line_text(bytes: &[u8], len: u64) -> (String, Option<u64>) {
+    let head = &bytes[..bytes.len().min(LINE_HEAD_BYTES)];
+    let head_is_cut = (head.len() as u64) < len;
 
     let mut text = String::new();
     let mut chars_left = LINE_CHARS;
@@ -264,12 +306,8 @@ fn text_of(line: &Line<'_>) -> TextLine {
         rest = &rest[valid.len() + invalid..];
     }
 
-    let cut_bytes = line.len - stands_for as u64;
-    TextLine {
-        line: line.number,
-        text,
-        cut_bytes: (cut_bytes > 0).then_some(cut_bytes),
-    }
+    let cut_bytes = len - stands_for as u64;
+    (text, (cut_bytes > 0).then_some(cut_bytes))
 }
 
 #[cfg(test)]

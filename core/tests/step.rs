@@ -420,6 +420,6 @@ fn the_code_of_the_core_is_synchronous() {
         }
         files += 1;
     }
-    // The fourteen modules and `lib.rs`.
-    assert_eq!(files, 15);
+    // The seventeen modules and `lib.rs`.
+    assert_eq!(files, 18);
 }

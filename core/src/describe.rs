@@ -181,7 +181,8 @@ fn place_text(place: Place) -> String {
     }
 }
 
-fn zone_text(zone: Zone) -> String {
+/// A zone as the file writes it: `none`, `utc`, or an offset such as `+02:00`.
+pub(crate) fn zone_text(zone: Zone) -> String {
     match zone {
         Zone::None => "none".into(),
         Zone::Utc => "utc".into(),
@@ -191,6 +192,27 @@ fn zone_text(zone: Zone) -> String {
             format!("{sign}{:02}:{:02}", minutes / 60, minutes % 60)
         }
     }
+}
+
+/// The note on the year of a file of the `syslog` family, whose timestamps have none. It
+/// says where the year came from: from the caller, or from the modified time of the file.
+/// Nothing for a file of another family, and for a file with no record.
+pub(crate) fn year_note(index: &Index, options: &IndexOptions) -> Option<String> {
+    let syslog = index
+        .detection
+        .format
+        .is_some_and(|format| format.family == Family::Syslog);
+    let last = index.totals.last_record.as_ref().filter(|_| syslog)?;
+    let year = last.time.date().0;
+    Some(match options.year {
+        Some(_) => format!(
+            "The timestamps have no year. The last record was given the year {year}, as asked."
+        ),
+        None => format!(
+            "The timestamps have no year. The last record was given the year {year}, from the \
+             file's modified time. Pass a year when that is wrong."
+        ),
+    })
 }
 
 /// The notes, in their order, each only when it applies.
@@ -208,20 +230,7 @@ fn notes(index: &Index, format: Option<Format>, options: &IndexOptions) -> Vec<S
         );
     }
 
-    let syslog = format.is_some_and(|format| format.family == Family::Syslog);
-    if let (true, Some(last)) = (syslog, &totals.last_record) {
-        let year = last.time.date().0;
-        notes.push(match options.year {
-            Some(_) => format!(
-                "The timestamps have no year. The last record was given the year {year}, as \
-                 asked."
-            ),
-            None => format!(
-                "The timestamps have no year. The last record was given the year {year}, \
-                 from the file's modified time. Pass a year when that is wrong."
-            ),
-        });
-    }
+    notes.extend(year_note(index, options));
 
     match totals.out_of_order {
         0 => {}

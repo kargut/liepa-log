@@ -10,7 +10,7 @@
 //! pass that builds the index can feed the same collectors.
 
 use std::fs::File;
-use std::io::{Seek, SeekFrom};
+use std::io::{self, Read, Seek, SeekFrom};
 use std::ops::ControlFlow;
 use std::path::Path;
 
@@ -51,6 +51,9 @@ pub struct Record<'a> {
     /// The bytes of its first line, without the line end. Of a line that is longer than
     /// the buffer of the reader, these are the first bytes.
     pub bytes: &'a [u8],
+    /// The full length of its first line in bytes, without the line end. It is larger than
+    /// `bytes.len()` only for a line that is longer than the buffer of the reader.
+    pub len: u64,
     /// The byte of the line where its timestamp starts.
     pub timestamp_at: usize,
     /// The number of bytes the timestamp takes in the line.
@@ -150,6 +153,7 @@ impl<C: Collector> Visitor for Feed<'_, C> {
             time: start.time,
             before,
             bytes: line.bytes,
+            len: line.len,
             timestamp_at: start.at,
             timestamp_len: start.len,
         });
@@ -181,6 +185,31 @@ where
     S: FnMut() -> bool,
     C: Collector,
 {
+    walk_reading(path, index, span, usize::MAX, stop, collector).map(|_| ())
+}
+
+/// How many bytes a walk takes from the file with one read, when its collector wants a few
+/// records and then has enough.
+pub(crate) const FEW_RECORDS_BYTES: usize = 64 * 1024;
+
+/// The walk of [`walk`], which takes at most `piece` bytes from the file with one read, and
+/// returns how many bytes it read in all.
+///
+/// A walk over all of an interval reads as much as its buffer holds. A collector that has
+/// enough after fifty records would leave most of that unused, so its walk reads in pieces
+/// of [`FEW_RECORDS_BYTES`]. The records and their bytes are the same either way.
+pub(crate) fn walk_reading<S, C>(
+    path: &Path,
+    index: &Index,
+    span: &Span,
+    piece: usize,
+    stop: S,
+    collector: &mut C,
+) -> Result<u64, Error>
+where
+    S: FnMut() -> bool,
+    C: Collector,
+{
     let Some(format) = index.detection.format else {
         return Err(Error::NoTimestamps(path.to_owned()));
     };
@@ -188,7 +217,11 @@ where
     file.seek(SeekFrom::Start(span.offset))
         .map_err(|error| Error::Io(error).at(path))?;
     let mut counted = Counted::new(&file);
-    let reader = LineReader::at_line(&mut counted, span.offset, span.first_line)
+    let pieces = Pieces {
+        source: &mut counted,
+        most: piece,
+    };
+    let reader = LineReader::at_line(pieces, span.offset, span.first_line)
         .up_to(span.end_offset)
         .stop_when(stop);
 
@@ -200,7 +233,21 @@ where
     if !feed.had_enough() && counted.bytes < span.end_offset.saturating_sub(span.offset) {
         return Err(Error::Changed(path.to_owned()));
     }
-    Ok(())
+    Ok(counted.bytes)
+}
+
+/// Hands on at most `most` bytes of its source for one read.
+struct Pieces<R> {
+    source: R,
+    most: usize,
+}
+
+impl<R: Read> Read for Pieces<R> {
+    #[inline]
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let len = buf.len().min(self.most);
+        self.source.read(&mut buf[..len])
+    }
 }
 
 #[cfg(test)]

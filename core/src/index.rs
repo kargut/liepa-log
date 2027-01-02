@@ -127,6 +127,8 @@ pub struct Index {
     pub bytes_read: u64,
     /// The offset of the first line of the first record. It is 0 for a file with no record.
     first_record_offset: u64,
+    /// The clock at the end of the file: the latest time of its records.
+    latest: Option<Time>,
     /// Where a pass goes on when the file has grown.
     resume: Progress,
 }
@@ -218,6 +220,13 @@ impl Index {
     /// with `Z`.
     pub fn zoned(&self) -> bool {
         self.zone().is_some_and(|zone| zone != Zone::None)
+    }
+
+    /// The latest time of the records of the file: its clock at the end. It is later than
+    /// the time of the last record when that one is out of order. Nothing for a file with
+    /// no record.
+    pub fn latest_time(&self) -> Option<Time> {
+        self.latest
     }
 
     /// The offset of the first line of the first record, or nothing for a file with no
@@ -414,6 +423,7 @@ impl Run {
             file: state,
             bytes_read,
             first_record_offset: progress.first_offset,
+            latest: progress.highest,
             resume: self.before_open_line.unwrap_or(progress),
         })
     }

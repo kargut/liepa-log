@@ -78,6 +78,10 @@ pub enum Error {
         /// The `to` of the interval.
         to: String,
     },
+    /// Records were asked for from line 0.
+    StartLineIsZero,
+    /// The text to look for in the records of an interval is empty.
+    ContainsIsEmpty,
     /// A question about time was asked of a file that has no format.
     NoTimestamps(PathBuf),
     /// A question about time was asked of a file that has a format and no record.
@@ -172,6 +176,13 @@ impl fmt::Display for Error {
                 "to is {to}, and from is {from}. Pass a to that is later than from, or leave \
                  one of them out"
             ),
+            Error::StartLineIsZero => f.write_str(
+                "start_line is 0. Lines are numbered from 1: pass the next_line of the \
+                 answer before, or leave it out",
+            ),
+            Error::ContainsIsEmpty => {
+                f.write_str("contains is empty. Pass the text to look for, or leave it out")
+            }
             Error::NoTimestamps(path) => write!(
                 f,
                 "{} has no timestamps that liepa-log found, so it has no times to ask for. \
@@ -241,6 +252,8 @@ mod tests {
                 from: "2026-03-14T09:16:00".to_owned(),
                 to: "2026-03-14T09:15:00".to_owned(),
             },
+            Error::StartLineIsZero,
+            Error::ContainsIsEmpty,
             Error::NoTimestamps(path()),
             Error::NoRecords(
                 path(),
@@ -281,6 +294,9 @@ mod tests {
                  time without a zone",
                 "to is 2026-03-14T09:15:00, and from is 2026-03-14T09:16:00. Pass a to that \
                  is later than from, or leave one of them out",
+                "start_line is 0. Lines are numbered from 1: pass the next_line of the answer \
+                 before, or leave it out",
+                "contains is empty. Pass the text to look for, or leave it out",
                 "logs/app.log has no timestamps that liepa-log found, so it has no times to \
                  ask for. Pass a time format, or read the file by lines",
                 "logs/app.log has no line with a timestamp of the format syslog@start, so it \

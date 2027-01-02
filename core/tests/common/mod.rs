@@ -7,6 +7,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use liepa_log_core::{Format, IndexOptions, Store, Time, When, find_timestamp};
 use liepa_log_testgen::{Options, write_log};
 
 /// The path of a file of `testdata/`.
@@ -144,4 +145,141 @@ pub fn logs() -> Vec<(String, Facts)> {
         .collect();
     assert!(!logs.is_empty(), "{} holds no logs", folder.display());
     logs
+}
+
+/// The options that the facts of a log ask for: a syslog file does not say its year.
+pub fn options_of(facts: &Facts) -> IndexOptions {
+    IndexOptions {
+        time_format: None,
+        year: facts
+            .get("year_of_last_record")
+            .map(|_| facts.number("year_of_last_record") as i32),
+    }
+}
+
+/// Every log of `testdata/` that has a family, with its facts.
+pub fn logs_with_a_family() -> Vec<(String, Facts)> {
+    let logs: Vec<(String, Facts)> = logs()
+        .into_iter()
+        .filter(|(_, facts)| facts.get("refused").is_none() && facts.text("family") != "none")
+        .collect();
+    assert!(logs.len() >= 20, "{} logs", logs.len());
+    logs
+}
+
+/// A record as a naive reading of a file has it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NaiveRecord {
+    /// The number of its first line.
+    pub line: u64,
+    pub time: Time,
+    /// The latest time of the records up to this one.
+    pub clock: Time,
+    /// Whether it is earlier than the latest time of the records before it.
+    pub late: bool,
+    /// The bytes of its first line.
+    pub bytes: Vec<u8>,
+    /// The lines that stand under it.
+    pub lines_under: u64,
+}
+
+impl NaiveRecord {
+    /// The text of its first line, for a line that is short enough not to be cut.
+    pub fn text(&self) -> String {
+        String::from_utf8_lossy(&self.bytes).into_owned()
+    }
+}
+
+/// Every record of `data`, found with the function that finds a timestamp alone, with the
+/// clock kept in a plain variable.
+///
+/// A syslog timestamp has no year. It gets `year`, the year of the last record, and the
+/// year before it when its month is later than the month of the last record: that is right
+/// for a file of less than a year. The byte order mark of UTF-8 is no part of line 1.
+pub fn naive_records(data: &[u8], format: Format, year: Option<i32>) -> Vec<NaiveRecord> {
+    let data = data.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(data);
+    let lines = naive_lines(data);
+    let written = |bytes: &[u8]| find_timestamp(format, bytes).map(|(_, timestamp)| timestamp.when);
+    let last_month = lines
+        .iter()
+        .rev()
+        .find_map(|(_, bytes)| match written(bytes) {
+            Some(When::NoYear(no_year)) => Some(no_year.month()),
+            _ => None,
+        });
+
+    let mut records: Vec<NaiveRecord> = Vec::new();
+    let mut clock: Option<Time> = None;
+    for (number, (_, bytes)) in (1..).zip(lines) {
+        let time = written(bytes).and_then(|when| match when {
+            When::Time(time) => Some(time),
+            When::NoYear(no_year) => {
+                let year = year.expect("a syslog file needs the year of its facts");
+                let before = last_month.is_some_and(|last| no_year.month() > last);
+                no_year.in_year(year - i32::from(before))
+            }
+        });
+        match (time, records.last_mut()) {
+            (Some(time), _) => {
+                let late = clock.is_some_and(|clock| time < clock);
+                clock = clock.max(Some(time));
+                records.push(NaiveRecord {
+                    line: number,
+                    time,
+                    clock: clock.unwrap(),
+                    late,
+                    bytes: bytes.to_vec(),
+                    lines_under: 0,
+                });
+            }
+            (None, Some(last)) => last.lines_under += 1,
+            // A line before the first record.
+            (None, None) => {}
+        }
+    }
+    records
+}
+
+/// The naive records of a log of `testdata/`, in the format that detection finds for it
+/// and with the year of its facts.
+pub fn naive_of(name: &str) -> Vec<NaiveRecord> {
+    let facts = Facts::of(name);
+    let options = options_of(&facts);
+    let index = Store::new()
+        .index(&testdata(name), &options, || false)
+        .unwrap_or_else(|error| panic!("{name}: {error}"));
+    let format = index.detection.format.expect("a log with a family");
+    assert_eq!(format.family.name(), facts.text("family"), "{name}");
+    let data = fs::read(testdata(name)).unwrap();
+    naive_records(&data, format, options.year)
+}
+
+/// The keys of a JSON text, in the order in which they stand in it: every string that a
+/// `:` follows. A parsed value forgets the order of its keys, and a result fixes it.
+pub fn json_keys(json: &str) -> Vec<String> {
+    let mut keys = Vec::new();
+    let mut chars = json.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '"' {
+            continue;
+        }
+        let mut text = String::new();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' => break,
+                '\\' => {
+                    text.push(c);
+                    text.extend(chars.next());
+                }
+                c => text.push(c),
+            }
+        }
+        while chars.peek().is_some_and(|c| c.is_whitespace()) {
+            chars.next();
+        }
+        if chars.peek() == Some(&':') {
+            keys.push(text);
+        }
+    }
+    keys
 }

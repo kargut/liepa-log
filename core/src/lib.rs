@@ -2,24 +2,31 @@
 //! It knows nothing of the command line, MCP or HTTP.
 //! Those interfaces call the core and hold no analysis of their own.
 
+mod answer;
 mod describe;
 mod detect;
 mod error;
+mod find_time;
 mod format;
 mod index;
 mod interval;
 mod lines;
 mod pass;
 mod read_lines;
+mod read_time_range;
 mod store;
 mod time;
 mod time_arg;
 mod timestamp;
 mod walk;
 
+pub use answer::{AnsweredInterval, AnsweredRecord, Duration};
 pub use describe::{DescribedFormat, DescribedRecord, Description, LineEnds, describe};
 pub use detect::{Detection, Example, Origin, detect};
 pub use error::Error;
+pub use find_time::{
+    DEFAULT_CONTEXT, FindTimeOptions, FindTimeResult, Found, MAX_CONTEXT, find_time,
+};
 pub use format::{Format, Place, TimeFormat, find_timestamp};
 pub use index::{CHECKPOINT_LINES, Checkpoint, FileState, Index, RecordMark, Totals};
 pub use interval::{Interval, Span, locate_interval};
@@ -28,6 +35,9 @@ pub use pass::{CarriedYear, RecordStart, Visitor, pass};
 pub use read_lines::{
     DEFAULT_LINES, DEFAULT_MAX_BYTES, LINE_CHARS, LinesOptions, LinesResult, MAX_LINES,
     MAX_MAX_BYTES, TextLine, read_lines,
+};
+pub use read_time_range::{
+    DEFAULT_RECORDS, MAX_RECORDS, RangeRecord, TimeRangeOptions, TimeRangeResult, read_time_range,
 };
 pub use store::{IndexOptions, Store};
 pub use time::Time;
