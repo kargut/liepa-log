@@ -86,30 +86,41 @@ the end of that file answers in under 100 ms once the index exists.
 
 ## Step 3: Answer the questions about time
 
-- **Time arguments:** a full timestamp in the file's own format or in ISO
-  8601. A time of day alone is accepted when the file covers one day.
+- **Time arguments:** a full timestamp in the file's own format, or a date
+  and a time as in ISO 8601, where the seconds can be left out. A date
+  alone is midnight. A time of day alone is accepted when the file covers
+  one day. A time without a zone is read in the zone of the file.
+- **The clock:** the latest time of the records so far. Gaps, intervals and
+  buckets are measured from it, so a record that is written late makes no
+  gap that was not there.
 - **`find_time`:** binary search over the checkpoints, then one block. It
-  returns the nearest record and a few lines around it.
+  returns the first record at or after the time and a few lines around it.
 - **`read_time_range`:** the records between two times, with an optional
-  pattern, up to the limit. It reports how many records the interval holds
-  in total.
-- **`find_gaps`:** the N longest gaps between one record and the next, from
-  a pass over every record. Each gap has the line and the text of the record
-  before it, both times and the duration. A minimum duration can be given.
+  text that their first line must hold, up to the limit. It reports how
+  many records the interval holds in total. A checkpoint counts the records
+  before it, so this needs no pass.
+- **`find_gaps`:** the N longest gaps, from a pass over every record. Each
+  gap has the line and the text of the record before it, both times and the
+  duration. A minimum duration can be given.
 - **`gap_stats`:** count, minimum, maximum and mean, exact. Median, p90, p95
   and p99 from a histogram, with the error stated. Outliers by Tukey's
-  fences, the longest first.
+  upper fence, the longest first.
 - **`timeline`:** counts per bucket: all records, errors, warnings, info and
-  debug. The bucket is a second, a minute, an hour or a day, chosen so that
-  the result has at most 200 buckets. The caller can set it.
+  debug. The bucket is one of seventeen widths from a second to ten years,
+  chosen so that the result has at most 60 buckets. The caller can set it,
+  for up to 1,000 buckets.
 - **Levels:** a small detector finds the level word near the timestamp:
-  FATAL, ERROR, WARN, INFO, DEBUG, TRACE, in any letter case.
+  FATAL, ERROR, WARN, INFO, DEBUG, TRACE, in any letter case, and the
+  spellings CRITICAL, ERR and WARNING.
 - **Interval for everything:** `find_gaps`, `gap_stats` and `timeline` take
   an optional from and to.
-- **Out of order:** a record that is earlier than the one before it has a
-  gap of zero and is counted.
+- **Out of order:** a record that is earlier than the latest time before it
+  has a gap of zero and is counted.
+- **One pass:** the first question about a file rides on the pass that
+  builds the index.
 - **Commands:** `at`, `range`, `gaps`, `stats` and `timeline`, with
   `--json`.
+- **Prompts:** [docs/prompts/step-3](prompts/step-3/README.md).
 
 **Done when:** on a generated file, `gaps` returns exactly the planted gaps
 with their lines. `stats` matches a second calculation that holds all

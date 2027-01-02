@@ -176,6 +176,12 @@ lines come from a pass over every record in the asked interval.
 - **Memory stays flat.** A pass holds one buffer, the histogram and the top
   entries, whatever the size of the file.
 
+Step 3 adds two things to the index. A checkpoint also counts the records
+that start before its line, so the number of records in an interval needs
+no pass. And the first question about a file rides on the pass that builds
+the index: the gaps, the statistics and the timeline of a whole file cost
+one pass and not two.
+
 This rests on a fast pass, and both steps measured it on the development
 laptop, on a file of 1 GB in the system's cache. The throwaway pass of
 step 1 finds every line end and parses every timestamp in 0.41 seconds, and
@@ -209,10 +215,19 @@ the index exists, `read_lines` near the end of the file answers in under
 
 ### Lines out of order
 
-Loggers with several threads write some records late. Checkpoints store the
-highest time seen so far, so the binary search stays valid. A gap is never
-negative: a record that is earlier than the one before it has a gap of zero
-and is counted as out of order.
+Loggers with several threads write some records late. So a file has a
+clock: the latest time of the records so far. Checkpoints store the clock,
+so the binary search stays valid. A gap is measured from the clock and is
+never negative: a record that is earlier than the clock has a gap of zero
+and is counted as out of order. Measured from the record before, the record
+after a late one would have a gap that was never there.
+
+An interval of time is one run of lines. A record belongs to it when the
+clock at the record is inside, so a late record stays where it stands in
+the file.
+
+The index of step 2 still counts a record as out of order when it is
+earlier than the record before it. Step 3 changes that comparison.
 
 ## Results
 
