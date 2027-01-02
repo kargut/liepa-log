@@ -32,6 +32,10 @@ pub struct ClockRecord {
     pub offset: u64,
     /// Its time, which is the clock.
     pub time: Time,
+    /// The full length of its first line in bytes, without the line end. A question that
+    /// reads the text of this record after the walk knows with it how much to read, and
+    /// how much a cut text leaves out.
+    pub len: u64,
 }
 
 /// A record as a walk hands it to a collector. It borrows the bytes of its first line, and
@@ -145,6 +149,7 @@ impl<C: Collector> Visitor for Feed<'_, C> {
                 line: line.number,
                 offset: line.offset,
                 time: start.time,
+                len: line.len,
             });
         }
         let flow = self.collector.record(Record {

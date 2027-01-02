@@ -82,6 +82,8 @@ pub enum Error {
     StartLineIsZero,
     /// The text to look for in the records of an interval is empty.
     ContainsIsEmpty,
+    /// The shortest gap to count is under zero, or is no number. The value is inside.
+    MinSeconds(f64),
     /// A question about time was asked of a file that has no format.
     NoTimestamps(PathBuf),
     /// A question about time was asked of a file that has a format and no record.
@@ -183,6 +185,10 @@ impl fmt::Display for Error {
             Error::ContainsIsEmpty => {
                 f.write_str("contains is empty. Pass the text to look for, or leave it out")
             }
+            Error::MinSeconds(seconds) => write!(
+                f,
+                "min_seconds is {seconds}. Pass a number of seconds, 0 or more"
+            ),
             Error::NoTimestamps(path) => write!(
                 f,
                 "{} has no timestamps that liepa-log found, so it has no times to ask for. \
@@ -254,6 +260,7 @@ mod tests {
             },
             Error::StartLineIsZero,
             Error::ContainsIsEmpty,
+            Error::MinSeconds(-1.0),
             Error::NoTimestamps(path()),
             Error::NoRecords(
                 path(),
@@ -297,6 +304,7 @@ mod tests {
                 "start_line is 0. Lines are numbered from 1: pass the next_line of the answer \
                  before, or leave it out",
                 "contains is empty. Pass the text to look for, or leave it out",
+                "min_seconds is -1. Pass a number of seconds, 0 or more",
                 "logs/app.log has no timestamps that liepa-log found, so it has no times to \
                  ask for. Pass a time format, or read the file by lines",
                 "logs/app.log has no line with a timestamp of the format syslog@start, so it \

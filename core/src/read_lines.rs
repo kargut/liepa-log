@@ -27,9 +27,10 @@ pub const MAX_MAX_BYTES: u64 = 262_144;
 /// The most characters of one line in an answer. A longer line is cut.
 pub const LINE_CHARS: usize = 2_000;
 
-/// How many bytes of a line are looked at to make its text. 2,000 characters never need
-/// more, and a line of 1 MB so costs the same as a short one.
-const LINE_HEAD_BYTES: usize = 4 * LINE_CHARS;
+/// How many bytes one character of a text needs at most. So many bytes for each character
+/// of a line are looked at to make its text, and a line of 1 MB so costs the same as a
+/// short one.
+pub(crate) const CHAR_BYTES: usize = 4;
 
 /// Which lines to read. Every option can be left out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -246,7 +247,7 @@ impl Asked {
 
 /// The text of a line, as an answer holds it.
 fn text_of(line: &Line<'_>) -> TextLine {
-    let (text, cut_bytes) = line_text(line.bytes, line.len);
+    let (text, cut_bytes) = line_text(line.bytes, line.len, LINE_CHARS);
     TextLine {
         line: line.number,
         text,
@@ -254,19 +255,20 @@ fn text_of(line: &Line<'_>) -> TextLine {
     }
 }
 
-/// The text of a line: at most 2,000 characters, with invalid UTF-8 replaced. With it comes
-/// the number of bytes of the line that the text leaves out, or nothing when the line was
-/// not cut.
+/// The text of a line: at most `chars` characters, with invalid UTF-8 replaced. With it
+/// comes the number of bytes of the line that the text leaves out, or nothing when the line
+/// was not cut.
 ///
-/// `bytes` are the bytes that the line reader handed on, and `len` is the full length of
-/// the line. Only the first 8,000 bytes are looked at. A character that those bytes cut in
+/// `bytes` are the first bytes of the line, as many as the caller has, and `len` is the
+/// full length of the line. Only four bytes for each character are looked at: the first
+/// 8,000 for the 2,000 characters of [`LINE_CHARS`]. A character that those bytes cut in
 /// two is not an invalid one: it is left out.
-pub(crate) fn line_text(bytes: &[u8], len: u64) -> (String, Option<u64>) {
-    let head = &bytes[..bytes.len().min(LINE_HEAD_BYTES)];
+pub(crate) fn line_text(bytes: &[u8], len: u64, chars: usize) -> (String, Option<u64>) {
+    let head = &bytes[..bytes.len().min(CHAR_BYTES * chars)];
     let head_is_cut = (head.len() as u64) < len;
 
     let mut text = String::new();
-    let mut chars_left = LINE_CHARS;
+    let mut chars_left = chars;
     // How many bytes of the line the text stands for.
     let mut stands_for = 0;
     let mut rest = head;

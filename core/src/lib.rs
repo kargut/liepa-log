@@ -6,8 +6,10 @@ mod answer;
 mod describe;
 mod detect;
 mod error;
+mod find_gaps;
 mod find_time;
 mod format;
+mod gaps;
 mod index;
 mod interval;
 mod lines;
@@ -24,10 +26,15 @@ pub use answer::{AnsweredInterval, AnsweredRecord, Duration};
 pub use describe::{DescribedFormat, DescribedRecord, Description, LineEnds, describe};
 pub use detect::{Detection, Example, Origin, detect};
 pub use error::Error;
+pub use find_gaps::{GapsOptions, GapsResult, find_gaps};
 pub use find_time::{
     DEFAULT_CONTEXT, FindTimeOptions, FindTimeResult, Found, MAX_CONTEXT, find_time,
 };
 pub use format::{Format, Place, TimeFormat, find_timestamp};
+pub use gaps::{
+    DEFAULT_GAPS, GAP_TEXT_CHARS, Gap, GapAfter, KeptGap, KeptRecord, LongestGaps, MAX_GAPS,
+    answer_gaps,
+};
 pub use index::{CHECKPOINT_LINES, Checkpoint, FileState, Index, RecordMark, Totals};
 pub use interval::{Interval, Span, locate_interval};
 pub use lines::{LINE_BUFFER_BYTES, Line, LineEnd, LineReader};

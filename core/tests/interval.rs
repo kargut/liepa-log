@@ -323,6 +323,7 @@ fn naive_walk(log: &Log, records: &[Naive]) -> Vec<SeenRecord> {
                 line: record.line,
                 offset: record.offset,
                 time: record.time,
+                len: bytes.len() as u64,
             });
         }
     }
@@ -807,7 +808,8 @@ fn a_walk_of_late_burst_log_makes_no_gap_that_was_not_there() {
         Some(ClockRecord {
             line: above.line,
             offset: above.offset,
-            time: above.time
+            time: above.time,
+            len: above.bytes.len() as u64,
         })
     );
     assert!(!after.out_of_order);

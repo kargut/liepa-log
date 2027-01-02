@@ -81,7 +81,8 @@ pub struct AnsweredRecord {
     /// Its time as ISO 8601. It ends with `Z` when the times of the file have a zone.
     pub time: String,
     /// The text of its first line, as `read_lines` makes it: without the line end, with
-    /// invalid UTF-8 replaced, and cut after 2,000 characters.
+    /// invalid UTF-8 replaced, and cut after 2,000 characters. The record before a gap is
+    /// cut after 200.
     pub text: String,
     /// How many bytes of the line the text leaves out. It is left out itself when the
     /// line was not cut.

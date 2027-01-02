@@ -14,7 +14,7 @@ use serde::Serialize;
 use crate::answer::{AnsweredInterval, Ends, empty_note, file_text};
 use crate::error::Error;
 use crate::interval::locate_line;
-use crate::read_lines::{DEFAULT_MAX_BYTES, MAX_MAX_BYTES, limited, line_text};
+use crate::read_lines::{DEFAULT_MAX_BYTES, LINE_CHARS, MAX_MAX_BYTES, limited, line_text};
 use crate::store::{IndexOptions, Store};
 use crate::time::Time;
 use crate::walk::{Collector, FEW_RECORDS_BYTES, Record, walk_reading};
@@ -256,7 +256,7 @@ impl Collector for Page<'_> {
         self.matched += 1;
 
         if !self.full {
-            let (text, cut_bytes) = line_text(record.bytes, record.len);
+            let (text, cut_bytes) = line_text(record.bytes, record.len, LINE_CHARS);
             let bytes = text.len() as u64;
             // The first record is always returned.
             if self.records.is_empty() || self.used + bytes <= self.max_bytes {
