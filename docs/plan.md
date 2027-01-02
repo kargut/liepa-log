@@ -52,10 +52,10 @@ clients.
   line and the share of lines that matched.
 - **Parsers:** one hand-written parser for each family. No regular
   expression runs per line.
-- **Syslog has no year.** The last record gets the year of the file's
-  modified time. Where the months run from December into January, the
-  records before that point get the year before. `--year` names the year
-  when the modified time is wrong.
+- **Syslog has no year.** The last record gets the newest year in which it
+  is not after the file's modified time. Where the months run from December
+  into January, the records before that point get the year before. `--year`
+  names the year when the modified time is wrong.
 - **Zones:** a time with a zone is converted to UTC. A time without one is
   taken as written.
 - **Override:** `--time-format` names the family and its place in the
@@ -71,7 +71,8 @@ clients.
   line asked for. It reads by line number, or the last lines of the file.
   Invalid UTF-8 is replaced. A line longer than 2,000 characters is cut in
   the output, with a mark.
-- **Limits:** every result carries `total`, `returned` and `truncated`.
+- **Limits:** the result of `read_lines` carries `total`, `returned` and
+  `truncated`. `describe` is one object and leaves nothing out.
 - **Commands:** `liepa-log describe <file>` and
   `liepa-log lines <file>` with `--start N --count N` or `--last N`, both
   with `--json`.

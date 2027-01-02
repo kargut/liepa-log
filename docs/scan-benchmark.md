@@ -200,3 +200,81 @@ foreach ($b in "64KB", "1MB", "8MB") { & $bench $file A 1MB 14 | Out-Null; & $be
 The arguments are the file, the variant, the buffer size and the number of
 runs. The program compares what it saw with `<file>.facts.json` and prints
 `check: ok` or what differs.
+
+## The pass of step 2
+
+Measured on 2027-01-02, on the same machine and the same 1 GB file, with
+Rust 1.100.1 and Cargo's release profile. The laptop was on mains power this
+time, with the power scheme "Performance". Chrome, Cursor, the Claude desktop
+app, Steam's web helper and Task Manager were running, and the real-time
+protection of Microsoft Defender was on.
+
+The two commands. Each was run once without a measurement and then seven
+times:
+
+```powershell
+Measure-Command { .\target\release\liepa-log.exe describe target\bench\gen-1gb.log --json | Out-Null }
+```
+
+```powershell
+Measure-Command { .\target\release\liepa-log.exe lines target\bench\gen-1gb.log --last 50 | Out-Null }
+```
+
+The three tests that are ignored in a normal run. Each reads plain bytes for
+two seconds first:
+
+```powershell
+cargo test --release --locked -p liepa-log-core --test lines -- --ignored --nocapture speed_on_the_1_gb_file
+```
+
+```powershell
+cargo test --release --locked -p liepa-log-core --test index -- --ignored --nocapture speed_of_the_index_on_the_1_gb_file
+```
+
+```powershell
+cargo test --release --locked -p liepa-log-core --test read_lines -- --ignored --nocapture speed_of_read_lines_on_the_1_gb_file
+```
+
+All times are in seconds, with the file in the system's cache:
+
+| Measurement | Runs | Minimum | Median |
+|---|---|---|---|
+| Variant B of step 1, line ends, on 2026-12-29 | 5 | 0.250 | 0.251 |
+| Variant C of step 1, by hand, on 2026-12-29 | 5 | 0.404 | 0.411 |
+| Variant B, run again on 2027-01-02 | 5 | 0.244 | 0.252 |
+| Variant C, run again on 2027-01-02 | 5 | 0.420 | 0.421 |
+| The line reader of the core alone | 5 | 0.262 | 0.265 |
+| The pass that builds the index | 5 | 0.524 | 0.529 |
+| `describe --json`, the command | 7 | 0.531 | 0.535 |
+| `lines --last 50`, the command | 7 | 0.533 | 0.534 |
+
+`read_lines` once the index exists, a hundred answers at each place, in
+milliseconds:
+
+| Lines asked for | Median | Slowest |
+|---|---|---|
+| The last 50 lines | 0.35 | 0.53 |
+| 50 lines from the middle | 0.50 | 0.76 |
+| 50 lines before a checkpoint | 0.51 | 0.61 |
+| Line 1 | 0.47 | 0.78 |
+
+- **`describe` is inside its limit:** 0.535 seconds at the median, and the
+  limit is 0.82 seconds, twice the 0.41 seconds of variant C. Its JSON has
+  the bytes, the lines, the records, the first and the last time and the
+  longest line of `gen-1gb.log.facts.json`, and 0 records out of order.
+- **`read_lines` is inside its limit:** the slowest answer for the last 50
+  lines took 0.53 ms, and the limit is 100 ms. That limit is for a process
+  that keeps the index, as the server of step 5 does.
+- **`lines` as a command pays for a pass each time:** 0.534 seconds. One
+  command is one process, and the index lives in the process.
+- **The pass of step 2 is 0.11 seconds slower than variant C** run on the
+  same day: 0.529 against 0.421 seconds, which is 26% more. The line reader
+  alone costs what variant B costs, 0.265 against 0.252 seconds. So the
+  difference is in what the pass does for each line after it is found:
+  21 nanoseconds in the core and 14 in the spike. The parser of the core
+  reads every form of its family and checks the date. The pass also keeps
+  the checkpoints and more totals, and it stops at the size the file had
+  when it was opened.
+- **The start of the process and the printing cost 6 ms:** `describe` as a
+  command against the pass alone.
+- **3,030 checkpoints** stand for the 12,408,222 lines.

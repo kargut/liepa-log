@@ -24,4 +24,44 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo run --release --quiet -- gen --size 10MB --seed 1 target/gen-10mb.log
 ```
 
-`liepa-log --help` lists every command, and none of them is built yet: [docs/plan.md](docs/plan.md) has the order of the work.
+Two of the twelve commands work: `describe` and `lines`. `liepa-log --help`
+lists all twelve, and the other ten answer "not implemented yet":
+[docs/plan.md](docs/plan.md) has the order of the work.
+
+`describe` says what is in a file:
+
+```powershell
+cargo run --release --quiet -- describe testdata/datetime.log
+```
+
+```
+file: testdata/datetime.log
+bytes: 3842
+lines: 50
+records: 50
+line ends: lf
+longest line: 101 bytes
+time format: datetime@start (detected, 50 of 50 sampled lines)
+zone: none
+first record: line 1, 2026-03-14T09:15:01.207
+last record: line 50, 2026-03-14T09:18:25.649
+out of order: 0
+lines before the first record: 0
+```
+
+`lines` prints lines by number with `--start` and `--count`, or the last
+lines of the file with `--last`:
+
+```powershell
+cargo run --release --quiet -- lines testdata/datetime.log --last 3
+```
+
+```
+48  2026-03-14 09:18:17,711 [scheduler] INFO  Next run of morning-import in 24 hours
+49  2026-03-14 09:18:25,331 [main] INFO  Peak memory 212 MB
+50  2026-03-14 09:18:25,649 [main] INFO  Exit code 0
+```
+
+Both print JSON with `--json`. `--time-format` names the timestamp format
+when detection is wrong, as in `datetime@8`, and `--year` names the year of
+a syslog file, whose timestamps have none.

@@ -1,6 +1,7 @@
 # liepa-log: architecture
 
-Status: decided, no code yet. Last updated 2026-12-30.
+Status: decided. The core reads files and answers two of the ten questions.
+Last updated 2027-01-02.
 
 The idea and the scope are in
 [project-description.md](project-description.md). The order of the work is
@@ -95,53 +96,71 @@ structured content of the MCP result and the HTTP response.
 
 ### Lines and records
 
-- **A line** is what ends with `\n` or `\r\n`. Line numbers start at 1.
+- **A line** is what ends with `\n` or `\r\n`. A `\r` alone ends nothing.
+  The last line counts when it has no line end. Line numbers start at 1.
 - **A record** starts at a line that has a timestamp in the detected place.
-  Lines without one belong to the record above them.
+  Lines without one belong to the record above them. Lines before the first
+  record belong to no record, and they are counted.
 - **Results cite lines.** A record is named by the number of its first line.
 - **Text is UTF-8.** Bytes that are not valid UTF-8 are replaced in the
-  output and never stop a scan.
-- **Long lines are cut in the output,** with a mark, and counted in full.
-  A line over 1 MB is never held whole in memory: the reader keeps its
-  first 1 MB and counts the rest.
+  output and never stop a scan. A UTF-8 byte order mark is skipped. A file
+  with a UTF-16 byte order mark is refused, with a message that says so.
+- **Long lines are cut in the output** after 2,000 characters. The result
+  says how many bytes it left out, and the line is counted in full. A line
+  over 1 MB is never held whole in memory: the reader keeps its first 1 MB
+  and counts the rest.
 
 ### Timestamps
 
-- **Detection by sampling.** The core reads a block at the start, the middle
-  and the end of the file and tries a table of known formats. The result is
-  a format, its place in the line and the share of lines that matched.
+- **Detection by sampling.** The core reads three blocks of 64 KB, at the
+  start, the middle and the end of the file, and tries a table of known
+  formats. A file under 192 KB is sampled whole. At most 1,000 lines of each
+  block count. The result is a format, its place in the line, and how many
+  of the sampled lines matched.
+- **A format is accepted** when at least 3 sampled lines have it, or every
+  line of a file with fewer, and at least 5% of the sampled lines. A log
+  full of stack traces passes. A text with three dates in it does not.
+- **The place** is the start of the line, a fixed byte from 1 to 64, or
+  right after the first `[` in the first 256 bytes.
 - **The table starts with five families:** ISO 8601, `2026-12-29 11:52:02`
   with optional fractions, syslog (`Dec 29 11:52:02`), the web server format
   (`29/Dec/2026:11:52:02 +0200`) and epoch seconds or milliseconds.
 - **Parsing is by hand.** Once the format and its place are known, a parser
   written for that format reads the digits. No regular expression runs per
   line. The calendar arithmetic is by hand too.
-- **Syslog has no year.** It comes from the file's modified time, and the
-  user can name it.
+- **Syslog has no year.** The last record gets the newest year in which it
+  is not after the file's modified time, and each step from December into
+  January is a new year. The user can name the year.
 - **Times are compared inside a file,** never with the clock. A time without
   a zone is taken as written. A time with a zone is converted to UTC.
-- **Stored as microseconds** in a 64-bit integer.
-- **An override exists.** The user can name the family and its place in
-  the line when detection is wrong.
-- **A file without timestamps is still readable.** `read_lines`,
-  `similar_lines` and `search_log` work. The questions about time say why
-  they cannot answer.
+- **Stored as microseconds** in a 64-bit integer. What is finer is cut. A
+  year outside 1990 to 2100 is not a timestamp.
+- **An override exists.** The user can name the family, or the family and
+  its place in the line, when detection is wrong.
+- **A file without timestamps is still readable.** `describe` reports it
+  with a note, and `read_lines`, `similar_lines` and `search_log` work. The
+  questions about time say why they cannot answer.
 
-### The index (proposed, to be tested)
+### The index
 
 The first question about a file starts one pass over all of it. The pass
 keeps:
 
-- **Checkpoints.** For every 4,096th line: the line number, the byte offset
-  and the time of the record it belongs to. 100 million lines give about
-  24,000 checkpoints, under 1 MB.
-- **Totals.** Lines, records, the first and the last time, and how many
-  records are out of order.
+- **Checkpoints.** For line 1 and every 4,096th line after it: the line
+  number, the byte offset and the highest time of the records that start
+  before the line. 100 million lines give about 24,000 checkpoints, under
+  1 MB.
+- **Totals.** Bytes, lines, records, the first and the last record, how many
+  records are out of order, the longest line, the lines that end with
+  `\r\n` and the lines before the first record.
+
+A syslog file is passed over a second time when the first pass ended in
+another year than its last record has.
 
 What the checkpoints are for:
 
-- **A line by number:** seek to the checkpoint before it, then read at most
-  4,096 lines.
+- **A line by number:** seek to the last checkpoint at or before it, then
+  read at most 4,096 lines.
 - **A line by time:** binary search over the checkpoints, then read one
   block.
 
@@ -157,18 +176,28 @@ lines come from a pass over every record in the asked interval.
 - **Memory stays flat.** A pass holds one buffer, the histogram and the top
   entries, whatever the size of the file.
 
-This rests on a fast pass, and step 1 of the plan measured it. A pass over
-1 GB that finds every line end and parses every timestamp takes 0.41 seconds
-on the development laptop with the file in the system's cache, and 0.53
-seconds as the first work after an idle pause. The limit was 3 seconds, so
-the index stays in memory. The numbers are in
-[scan-benchmark.md](scan-benchmark.md).
+This rests on a fast pass, and both steps measured it on the development
+laptop, on a file of 1 GB in the system's cache. The throwaway pass of
+step 1 finds every line end and parses every timestamp in 0.41 seconds, and
+in 0.53 seconds as the first work after an idle pause. The limit was
+3 seconds, so the index stays in memory. The pass of step 2 builds the index
+too and takes 0.53 seconds. `describe` as a command takes 0.54 seconds. Once
+the index exists, `read_lines` near the end of the file answers in under
+1 ms. The numbers are in [scan-benchmark.md](scan-benchmark.md).
 
 ### Files that change
 
 - **A file is known by its path, size, modified time and first 4 KB.**
-- **A file that grew** keeps its index. The pass continues from the old end.
-- **A file that shrank or changed at the start** gets a new index.
+- **A file with the same size and modified time** is not read again.
+- **A file that grew** and still starts with the same 4 KB keeps its index.
+  The pass continues from the end of the last complete line. A last line
+  with no line end is counted, and read again when the file has grown.
+- **A file that shrank or changed at the start** gets a new index. So does
+  a file without a format that grew: its format is detected again.
+- **One index for each file and each set of options.** The same file asked
+  with another time format or another year is another index.
+- **A pass reads up to the size the file had when it was opened.** A writer
+  that never stops does not hold it.
 - **Files are read with plain buffered reads,** not memory mapping. On
   Windows a mapped file blocks the application that writes it from rotating
   or deleting it.
@@ -188,13 +217,25 @@ and is counted as out of order.
 ## Results
 
 - **Every result has a limit.** The default keeps one answer under about
-  8 KB of text. The caller can raise it up to a fixed maximum.
-- **Every result says what is missing:** `total`, `returned` and
-  `truncated`.
-- **Every result names its source:** the file, the line numbers and the
-  format that was used.
-- **Errors say what to do next.** "No timestamps found in the sampled
-  lines. Pass a format, or use read_lines."
+  8 KB of text. The caller can raise it up to a fixed maximum. `read_lines`
+  returns 50 lines and 8,192 bytes of text when nothing is asked, and 1,000
+  lines and 262,144 bytes at most. The first line asked for is always
+  returned. A value outside the limits is an error: nothing is clamped.
+- **Every result that is a list says what is missing:** `total`, `returned`
+  and `truncated`, and the line to go on with. `describe` is one object and
+  leaves nothing out.
+- **Every result names its source:** the file, as the caller wrote it, and
+  the line numbers. A result that rests on the timestamps names the format
+  that was used: `describe` does, and `read_lines` needs none.
+- **Times are written in one form:** ISO 8601 with `T`, such as
+  `2026-03-14T09:15:02`. The fraction has 0, 3 or 6 digits, the fewest that
+  lose nothing. A `Z` stands at the end when the times of the file have a
+  zone.
+- **Errors say what to do next.** "count is 1001. Pass a number from 1 to
+  1000"
+- **What is odd about a file is a note, not an error.** `describe` answers
+  for a file without timestamps, with the note "No timestamps found in the
+  sampled lines. Pass a time format, or read the file by lines."
 
 ## The MCP server
 
@@ -274,41 +315,52 @@ and is counted as out of order.
   on a blocking thread.
 - **One pass per file.** Two requests for the same file wait for the same
   pass.
-- **A pass can be cancelled.** It checks a flag between buffers. A client
-  that goes away stops its pass.
+- **A pass can be cancelled.** It asks a function before each read of the
+  file. A client that goes away stops its pass.
 
-## Repository layout (proposed)
+## Repository layout
 
 ```
 Cargo.toml   Workspace
-core/        Rust library: files, timestamps, index, the ten questions
-app/         Rust binary liepa-log: command line, MCP server, HTTP server
+core/        Rust library: files, timestamps, the index, the questions
+app/         Rust binary liepa-log: the command line
 testgen/     Rust library: the generator of logs with planted facts
-web/         TypeScript frontend, built by Vite, embedded in the binary
 testdata/    Small invented logs with known answers
-eval/        Questions with known answers for the blind run
 spikes/      Throwaway programs, outside the workspace
 docs/        Project description, this file, the plan, the prompts
+.github/     The CI workflow
 ```
+
+Two of the ten questions are built: `describe` and `read_lines`. The MCP
+server and the HTTP server come into `app/` with steps 5 and 7 of the plan.
+Two folders are not there yet: `eval/`, the questions with known answers for
+the blind run of step 5, and `web/`, the TypeScript frontend of step 7,
+built by Vite and embedded in the binary.
 
 `app` depends on `core` and on `testgen`. `core` uses `testgen` in its
 tests only. `testgen` depends on neither.
 
 ## Dependencies
 
-Versions are the newest stable ones on crates.io on 2026-12-29. They are
-pinned in `Cargo.lock` when the project is scaffolded.
+In the workspace today, with the versions that `Cargo.lock` pins:
 
 | Crate | Version | Used for | Part |
 |---|---|---|---|
-| `memchr` | 2.8 | Finding line ends fast | core |
-| `regex` | 1.13 | User patterns. Matching time is linear in the text, so a pattern cannot hang a scan | core |
-| `serde`, `serde_json` | 1.0 | Results as JSON | core, app, testgen |
-| `clap` | 4.6 | Command line | app |
-| `rmcp` | 3.17 | MCP server | app |
-| `tokio` | 1.55 | Async runtime for the two servers | app |
-| `axum` | 0.8 | HTTP server | app |
-| `rust-embed` | 8.14 | The web UI inside the binary | app |
+| `memchr` | 2.8.4 | Finding line ends fast | core |
+| `serde` | 1.0.230 | Results that serialize | core, testgen |
+| `serde_json` | 1.0.157 | Results as JSON | app, and the tests of core |
+| `clap` | 4.6.10 | Command line | app |
+
+Added by later steps. These versions were the newest stable ones on
+crates.io on 2026-12-29, and each is looked up again when its step adds it:
+
+| Crate | Version | Used for | Part |
+|---|---|---|---|
+| `regex` | 1.13 | User patterns. Matching time is linear in the text, so a pattern cannot hang a scan | core, step 4 |
+| `rmcp` | 3.17 | MCP server | app, step 5 |
+| `tokio` | 1.55 | Async runtime for the two servers | app, step 5 |
+| `axum` | 0.8 | HTTP server | app, step 7 |
+| `rust-embed` | 8.14 | The web UI inside the binary | app, step 7 |
 
 The core has no crate for dates. It reads five formats and compares times
 inside one file, and thirty lines of calendar arithmetic do that.
@@ -365,7 +417,8 @@ needed only to build the web UI.
   the web UI exists and client support is checked.
 - **Rotated and compressed files.** Reading `app.log.1` and `app.log.2.gz`
   as one log.
-- **Following a growing file** in the log view.
+- **Following a growing file** in the log view. The index follows a file
+  that grows. How the view shows the new lines is open.
 - **Fields of JSON logs.**
 - **Distribution.** A Rust binary reaches MCP users through release
   downloads, `cargo install` or a small npm package that fetches the binary.

@@ -103,9 +103,30 @@ fn every_file_of_testdata_is_described_as_its_facts_say() {
         assert_eq!(description.lines, facts.number("lines"), "{name}");
         assert_eq!(description.records, facts.number("records"), "{name}");
 
+        // The facts that only some files have: records out of order, Windows line ends,
+        // and lines before the first record.
+        let fact = |key: &str| facts.get(key).map(|_| facts.number(key));
+        assert_eq!(
+            description.out_of_order,
+            fact("out_of_order").unwrap_or(0),
+            "{name}"
+        );
+        let line_ends = match fact("crlf_lines") {
+            Some(crlf_lines) => {
+                assert_eq!(crlf_lines, description.lines, "{name}");
+                LineEnds::CrLf
+            }
+            None => LineEnds::Lf,
+        };
+        assert_eq!(description.line_ends, line_ends, "{name}");
+        if let Some(before) = fact("lines_before_first_record") {
+            assert_eq!(description.lines_before_first_record, before, "{name}");
+        }
+
         let family = facts.text("family");
         if family == "none" {
             assert_eq!(facts.text("place"), "none", "{name}");
+            assert_eq!(description.notes, [NO_TIMESTAMPS], "{name}");
             assert_eq!(description.format, None, "{name}");
             assert_eq!(description.first_record, None, "{name}");
             assert_eq!(description.last_record, None, "{name}");

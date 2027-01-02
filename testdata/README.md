@@ -136,7 +136,11 @@ Four things to know before writing a test:
 - **`syslog-newyear.log` starts on 31 December 2026,** not on 14 March.
 - **`iso-offset.log` starts at 11:15 as written,** which is 09:15 in UTC.
 
-A file that grows and a line over 1 MB are not here. The tests build them.
+A file that grows, a line over 1 MB and the twins of the five easy files
+with Windows line ends are not here. The tests build them.
+
+A test fails when a log here has no facts file, or a facts file has no log.
+This file is the only other file in the folder.
 
 ## Keys that only some facts files have
 
