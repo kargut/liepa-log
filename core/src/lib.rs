@@ -3,6 +3,7 @@
 //! Those interfaces call the core and hold no analysis of their own.
 
 mod answer;
+mod buckets;
 mod describe;
 mod detect;
 mod error;
@@ -14,6 +15,7 @@ mod gaps;
 mod histogram;
 mod index;
 mod interval;
+mod level;
 mod lines;
 mod pass;
 mod read_lines;
@@ -22,10 +24,14 @@ mod stats;
 mod store;
 mod time;
 mod time_arg;
+mod timeline;
 mod timestamp;
 mod walk;
 
 pub use answer::{AnsweredInterval, AnsweredRecord, Duration};
+pub use buckets::{
+    BucketWidth, CHOSEN_BUCKETS, CountedBuckets, LevelBuckets, LevelCounts, MAX_BUCKETS,
+};
 pub use describe::{DescribedFormat, DescribedRecord, Description, LineEnds, describe};
 pub use detect::{Detection, Example, Origin, detect};
 pub use error::Error;
@@ -44,6 +50,7 @@ pub use gaps::{
 pub use histogram::{BUCKETS, Bucket, Histogram};
 pub use index::{CHECKPOINT_LINES, Checkpoint, FileState, Index, RecordMark, Totals};
 pub use interval::{Interval, Span, locate_interval};
+pub use level::{LEVEL_WINDOW_BYTES, LEVEL_WORDS, Level, find_level};
 pub use lines::{LINE_BUFFER_BYTES, Line, LineEnd, LineReader};
 pub use pass::{CarriedYear, RecordStart, Visitor, pass};
 pub use read_lines::{
@@ -57,6 +64,9 @@ pub use stats::{GapStatistics, GapSummary};
 pub use store::{IndexOptions, Store};
 pub use time::Time;
 pub use time_arg::{AskedTime, parse_time};
+pub use timeline::{
+    BucketSource, TimelineBucket, TimelineOptions, TimelineResult, TimelineTotals, timeline,
+};
 pub use timestamp::{Family, NoYear, Timestamp, When, Zone, parse_timestamp};
 pub use walk::{ClockRecord, Collector, Record, walk};
 

@@ -4,6 +4,7 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::buckets::{BucketWidth, MAX_BUCKETS, widths_text};
 use crate::format::Format;
 use crate::timestamp::Family;
 
@@ -84,6 +85,18 @@ pub enum Error {
     ContainsIsEmpty,
     /// The shortest gap to count is under zero, or is no number. The value is inside.
     MinSeconds(f64),
+    /// The text of a bucket width is none of the seventeen. The text is inside.
+    NotABucketWidth(String),
+    /// A timeline was asked for with a bucket width that gives more buckets than a
+    /// timeline holds.
+    TooManyBuckets {
+        /// The width that was given.
+        width: BucketWidth,
+        /// How many buckets that width gives, from the first record to the last.
+        buckets: u64,
+        /// The narrowest width that gives no more buckets than a timeline holds.
+        fits: BucketWidth,
+    },
     /// A question about time was asked of a file that has no format.
     NoTimestamps(PathBuf),
     /// A question about time was asked of a file that has a format and no record.
@@ -189,6 +202,20 @@ impl fmt::Display for Error {
                 f,
                 "min_seconds is {seconds}. Pass a number of seconds, 0 or more"
             ),
+            Error::NotABucketWidth(text) => write!(
+                f,
+                "{text:?} is not a bucket width. The widths are {}",
+                widths_text()
+            ),
+            Error::TooManyBuckets {
+                width,
+                buckets,
+                fits,
+            } => write!(
+                f,
+                "a bucket of {width} gives {buckets} buckets, and a timeline holds \
+                 {MAX_BUCKETS} at most. Pass a bucket of {fits} or wider, or a shorter interval"
+            ),
             Error::NoTimestamps(path) => write!(
                 f,
                 "{} has no timestamps that liepa-log found, so it has no times to ask for. \
@@ -261,6 +288,12 @@ mod tests {
             Error::StartLineIsZero,
             Error::ContainsIsEmpty,
             Error::MinSeconds(-1.0),
+            Error::NotABucketWidth("2m".to_owned()),
+            Error::TooManyBuckets {
+                width: "1s".parse().unwrap(),
+                buckets: 3_601,
+                fits: "5s".parse().unwrap(),
+            },
             Error::NoTimestamps(path()),
             Error::NoRecords(
                 path(),
@@ -305,6 +338,10 @@ mod tests {
                  before, or leave it out",
                 "contains is empty. Pass the text to look for, or leave it out",
                 "min_seconds is -1. Pass a number of seconds, 0 or more",
+                "\"2m\" is not a bucket width. The widths are 1s, 5s, 15s, 30s, 1m, 5m, 15m, \
+                 30m, 1h, 3h, 6h, 12h, 1d, 7d, 28d, 364d and 3640d",
+                "a bucket of 1s gives 3601 buckets, and a timeline holds 1000 at most. Pass a \
+                 bucket of 5s or wider, or a shorter interval",
                 "logs/app.log has no timestamps that liepa-log found, so it has no times to \
                  ask for. Pass a time format, or read the file by lines",
                 "logs/app.log has no line with a timestamp of the format syslog@start, so it \
