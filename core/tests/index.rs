@@ -8,19 +8,19 @@ mod common;
 use std::cell::Cell;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Barrier};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use common::{Facts, logs, testdata};
+use common::{Facts, generated, json_value, logs, naive_lines, testdata};
 use liepa_log_core::{
     CHECKPOINT_LINES, CarriedYear, Checkpoint, Error, Family, Format, Index, IndexOptions,
     LINE_BUFFER_BYTES, Line, LineEnd, LineReader, Origin, Place, RecordMark, RecordStart, Store,
     Time, TimeFormat, Visitor, When, Zone, parse_timestamp, pass,
 };
-use liepa_log_testgen::{Options, write_log};
 
 // ------------------------------------------------------------------ the helpers
 
@@ -145,7 +145,7 @@ struct Seen {
 }
 
 impl Visitor for Seen {
-    fn line(&mut self, line: Line<'_>, record: Option<RecordStart>) {
+    fn line(&mut self, line: Line<'_>, record: Option<RecordStart>) -> ControlFlow<()> {
         self.lines.push(SeenLine {
             number: line.number,
             offset: line.offset,
@@ -160,6 +160,7 @@ impl Visitor for Seen {
                 written: line.bytes[record.at..record.at + record.len].to_vec(),
             });
         }
+        ControlFlow::Continue(())
     }
 }
 
@@ -177,23 +178,6 @@ fn year_of(time: Time) -> i32 {
     time.to_iso(false)[..4].parse().unwrap()
 }
 
-/// The naive reader: every line of `data` with its offset and its bytes, split at `\n`. A
-/// `\r` before the `\n` is not part of the line.
-fn naive_lines(data: &[u8]) -> Vec<(u64, &[u8])> {
-    let mut lines = Vec::new();
-    let mut start = 0;
-    while start < data.len() {
-        let (end, next) = match data[start..].iter().position(|&byte| byte == b'\n') {
-            Some(at) if at > 0 && data[start + at - 1] == b'\r' => (start + at - 1, start + at + 1),
-            Some(at) => (start + at, start + at + 1),
-            None => (data.len(), data.len()),
-        };
-        lines.push((start as u64, &data[start..end]));
-        start = next;
-    }
-    lines
-}
-
 /// The time of a line that starts with a timestamp of the family, found with the parser
 /// alone.
 fn naive_time(family: Family, line: &[u8]) -> Option<Time> {
@@ -208,25 +192,35 @@ fn naive_time(family: Family, line: &[u8]) -> Option<Time> {
 fn naive_checkpoints(data: &[u8], family: Family, every: u64) -> Vec<Checkpoint> {
     let mut checkpoints = Vec::new();
     let mut highest: Option<Time> = None;
+    let mut records = 0;
     for (index, (offset, line)) in naive_lines(data).into_iter().enumerate() {
         if (index as u64).is_multiple_of(every) {
             checkpoints.push(Checkpoint {
                 line: index as u64 + 1,
                 offset,
                 time: highest,
+                records,
             });
         }
-        highest = highest.max(naive_time(family, line));
+        let time = naive_time(family, line);
+        highest = highest.max(time);
+        records += u64::from(time.is_some());
     }
     checkpoints
 }
 
-/// A generated log and its facts.
-fn generated(size: u64, seed: u64) -> (Vec<u8>, liepa_log_testgen::Facts) {
-    let mut data = Vec::new();
-    let facts = write_log(&Options { size, seed }, &mut data).unwrap();
-    assert_eq!(data.len() as u64, facts.bytes);
-    (data, facts)
+/// The lines of the records that are earlier than the clock before them: the latest time
+/// of the records above them.
+fn late_lines(records: &[SeenRecord]) -> Vec<u64> {
+    let mut clock: Option<Time> = None;
+    let mut late = Vec::new();
+    for record in records {
+        if clock.is_some_and(|clock| record.time < clock) {
+            late.push(record.line);
+        }
+        clock = clock.max(Some(record.time));
+    }
+    late
 }
 
 // ------------------------------------------------------- the files of testdata/
@@ -282,8 +276,8 @@ fn every_file_with_a_family_has_the_totals_of_its_facts() {
         assert_eq!(index.checkpoints.len(), 1, "{name}");
         checked += 1;
     }
-    // Five logs of step 1, twelve of the fourteen hard files and the two files of step 3.
-    assert_eq!(checked, 19);
+    // Five logs of step 1, twelve of the fourteen hard files and the three files of step 3.
+    assert_eq!(checked, 20);
 }
 
 #[test]
@@ -393,7 +387,8 @@ fn the_hard_bytes_stop_nothing() {
         [Checkpoint {
             line: 1,
             offset: 3,
-            time: None
+            time: None,
+            records: 0
         }]
     );
     assert_eq!(index.file.head[..3], [0xEF, 0xBB, 0xBF]);
@@ -447,13 +442,81 @@ fn out_of_order_log_has_its_late_records_and_checkpoints_that_never_go_down() {
 
     // The late records, by the pass.
     let seen = pass_over(&path, index.detection.format, 0);
-    let late: Vec<u64> = seen
+    assert_eq!(
+        late_lines(&seen.records),
+        facts.numbers("out_of_order_lines")
+    );
+}
+
+#[test]
+fn late_burst_log_has_its_burst_out_of_order_and_checkpoints_that_never_go_down() {
+    let facts = Facts::of("late-burst.log");
+    let path = testdata("late-burst.log");
+    let data = fs::read(&path).unwrap();
+
+    let store = Store::new().checkpoint_every(4);
+    let index = store.index(&path, &NO_OPTIONS, never).unwrap();
+    assert_eq!(index.totals.out_of_order, facts.number("out_of_order"));
+    assert_eq!(index.totals.out_of_order, 6);
+
+    assert_eq!(index.checkpoints.len(), 6);
+    assert!(
+        index
+            .checkpoints
+            .windows(2)
+            .all(|pair| pair[0].time <= pair[1].time)
+    );
+    assert_eq!(
+        index.checkpoints,
+        naive_checkpoints(&data, Family::Iso8601, 4)
+    );
+    // The checkpoint of line 17 is inside the burst: it has the time of line 13, the
+    // record above the burst.
+    let time_of = |line: usize| naive_time(Family::Iso8601, naive_lines(&data)[line - 1].1);
+    assert_eq!(index.checkpoints[4].line, 17);
+    assert_eq!(index.checkpoints[4].time, time_of(13));
+    assert!(time_of(16) < time_of(13));
+
+    // Every line of the burst is earlier than the clock, and only the first of them is
+    // earlier than the record before it.
+    let seen = pass_over(&path, index.detection.format, 0);
+    let late = late_lines(&seen.records);
+    assert_eq!(late, facts.numbers("out_of_order_lines"));
+    assert_eq!(late, [14, 15, 16, 17, 18, 19]);
+    let earlier_than_the_record_before = seen
         .records
         .windows(2)
         .filter(|pair| pair[1].time < pair[0].time)
-        .map(|pair| pair[1].line)
-        .collect();
-    assert_eq!(late, facts.numbers("out_of_order_lines"));
+        .count();
+    assert_eq!(earlier_than_the_record_before, 1);
+}
+
+#[test]
+fn a_record_is_out_of_order_when_it_is_earlier_than_the_clock() {
+    // 40, 10, 20 and 41 seconds after 09:15. The third is later than the record before it,
+    // and earlier than the first.
+    let data = b"2026-03-14 09:15:40 INFO one\n\
+                 2026-03-14 09:15:10 INFO two\n\
+                 2026-03-14 09:15:20 INFO three\n\
+                 2026-03-14 09:15:41 INFO four\n";
+    let path = written("earlier-than-the-clock.log", data);
+    let store = Store::new().checkpoint_every(1);
+    let index = store.index(&path, &NO_OPTIONS, never).unwrap();
+    assert_eq!(index.totals.records, 4);
+    assert_eq!(index.totals.out_of_order, 2);
+
+    let seen = pass_over(&path, index.detection.format, 0);
+    assert_eq!(late_lines(&seen.records), [2, 3]);
+    // The clock stands at the first record until the fourth.
+    let time_of = |line: usize| Some(seen.records[line - 1].time);
+    let clocks: Vec<Option<Time>> = index.checkpoints.iter().map(|at| at.time).collect();
+    assert_eq!(clocks, [None, time_of(1), time_of(1), time_of(1)]);
+
+    // Two records with the same time are in order.
+    let data = b"2026-03-14 09:15:40 INFO one\n\
+                 2026-03-14 09:15:40 INFO two\n";
+    let index = index_of(&written("same-time.log", data), &NO_OPTIONS);
+    assert_eq!(index.totals.out_of_order, 0);
 }
 
 #[test]
@@ -475,7 +538,8 @@ fn no_timestamps_txt_has_lines_and_no_records() {
         [Checkpoint {
             line: 1,
             offset: 0,
-            time: None
+            time: None,
+            records: 0
         }]
     );
 
@@ -721,21 +785,32 @@ fn a_generated_log_of_4_mb_has_a_checkpoint_every_4_096_lines() {
         assert_eq!(checkpoint.line, 1 + 4_096 * k as u64);
     }
 
-    // The offsets and the times are where a naive split of the bytes puts them.
+    // The offsets, the times and the counts of records are where a naive split of the
+    // bytes puts them: checkpoint k counts the records before line 1 + 4,096 k.
     let naive = naive_lines(&data);
     let mut highest: Option<Time> = None;
+    let mut records = 0;
     let mut next = 0;
     for (number, &(offset, line)) in (1..).zip(&naive) {
         if next < index.checkpoints.len() && index.checkpoints[next].line == number {
             assert_eq!(index.checkpoints[next].offset, offset, "line {number}");
             assert_eq!(index.checkpoints[next].time, highest, "line {number}");
+            assert_eq!(index.checkpoints[next].records, records, "line {number}");
             next += 1;
         }
-        highest = highest.max(naive_time(Family::Datetime, line));
+        let time = naive_time(Family::Datetime, line);
+        highest = highest.max(time);
+        records += u64::from(time.is_some());
     }
     assert_eq!(next, index.checkpoints.len());
     assert_eq!(Some(last.time), highest);
+    assert_eq!(records, facts.records);
     assert!(index.checkpoints[1].time.is_some());
+    assert_eq!(index.checkpoints[0].records, 0);
+    // A generated log has stack traces, so a count of records is not a number of lines.
+    assert!(facts.lines > facts.records);
+    let last_checkpoint = index.checkpoints.last().unwrap();
+    assert!(last_checkpoint.records < last_checkpoint.line - 1);
 
     // A pass from a checkpoint hands on the lines and the records from there.
     let whole = pass_over(&path, index.detection.format, 0);
@@ -756,6 +831,30 @@ fn a_generated_log_of_4_mb_has_a_checkpoint_every_4_096_lines() {
     assert_eq!(whole.records.len() as u64, facts.records);
 
     fs::remove_file(&path).unwrap();
+}
+
+#[test]
+fn a_checkpoint_of_stacktrace_log_counts_the_records_before_its_line() {
+    let facts = Facts::of("stacktrace.log");
+    let record_lines = facts.numbers("record_lines");
+    let store = Store::new().checkpoint_every(4);
+    let index = store
+        .index(&testdata("stacktrace.log"), &NO_OPTIONS, never)
+        .unwrap();
+
+    // Lines 1, 5, 9 and so on, to line 29.
+    assert_eq!(index.checkpoints.len(), 8);
+    for checkpoint in &index.checkpoints {
+        let before = record_lines
+            .iter()
+            .filter(|&&line| line < checkpoint.line)
+            .count() as u64;
+        assert_eq!(checkpoint.records, before, "line {}", checkpoint.line);
+    }
+    let counts: Vec<u64> = index.checkpoints.iter().map(|at| at.records).collect();
+    // Line 9 starts a record, and the checkpoint of line 9 does not count it. Lines 12 to
+    // 17 and 21 to 29 stand under a record.
+    assert_eq!(counts, [0, 2, 4, 7, 7, 10, 10, 10]);
 }
 
 // --------------------------------------------------------------------- the store
@@ -803,6 +902,11 @@ fn a_file_that_grows_at_any_byte_has_the_index_of_the_whole_file() {
                 with_the_sample_of(&second, &whole) == *whole,
                 "{name} at {k}: {second:#?}\n{whole:#?}"
             );
+            // The counts of records in the checkpoints are part of that.
+            let counts = |index: &Index| -> Vec<u64> {
+                index.checkpoints.iter().map(|at| at.records).collect()
+            };
+            assert_eq!(counts(&second), counts(&whole), "{name} at {k}");
 
             // With a format, only the bytes after the last complete line were read.
             if first.detection.format.is_some() && k < data.len() {
@@ -969,8 +1073,9 @@ fn a_larger_file_with_another_start_gets_a_new_index() {
         second.totals.first_record.as_ref().unwrap().written,
         "2026-03-15 07:00:00,000"
     );
-    // The late first line makes the second record out of order.
-    assert_eq!(second.totals.out_of_order, 1);
+    // The first line is a day later than the 49 lines of the old file that follow it, so
+    // each of them is earlier than the clock.
+    assert_eq!(second.totals.out_of_order, 49);
     assert!(*second == *index_of(&path, &NO_OPTIONS));
 
     // A file over 4 KB: its first 4 KB are compared. One byte of line 1 differs.
@@ -1242,18 +1347,6 @@ fn a_line_of_3_mb_between_two_records_is_counted_in_full() {
 }
 
 // ------------------------------------------------------------------- the speed
-
-/// The value of a key in a facts file of the generator, as the text between its quotes or
-/// up to the comma.
-fn json_value<'a>(json: &'a str, key: &str) -> &'a str {
-    let after = json
-        .split_once(&format!("\"{key}\":"))
-        .unwrap_or_else(|| panic!("no {key} in the facts"))
-        .1
-        .trim_start();
-    let end = after.find([',', '\n']).unwrap();
-    after[..end].trim_matches('"')
-}
 
 /// Builds the index of `target/bench/gen-1gb.log` five times, each time in a new store, and
 /// prints the seconds, to stand beside variant C of `docs/scan-benchmark.md`.

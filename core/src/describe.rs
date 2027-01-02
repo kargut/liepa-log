@@ -39,7 +39,7 @@ pub struct Description {
     /// The last record. It is left out when the file has no record.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_record: Option<DescribedRecord>,
-    /// The records that are earlier than the record before them.
+    /// The records that are out of order: each is earlier than a record before it.
     pub out_of_order: u64,
     /// The lines before the first record. They belong to no record.
     pub lines_before_first_record: u64,
@@ -225,9 +225,9 @@ fn notes(index: &Index, format: Option<Format>, options: &IndexOptions) -> Vec<S
 
     match totals.out_of_order {
         0 => {}
-        1 => notes.push("1 record is earlier than the record before it.".to_owned()),
+        1 => notes.push("1 record is earlier than a record before it.".to_owned()),
         late => notes.push(format!(
-            "{late} records are earlier than the record before them."
+            "{late} records are earlier than a record before them."
         )),
     }
 

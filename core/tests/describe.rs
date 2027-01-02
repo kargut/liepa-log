@@ -202,8 +202,8 @@ fn every_file_of_testdata_is_described_as_its_facts_say() {
         );
         with_a_format += 1;
     }
-    // Five logs of step 1, fourteen hard files and the two files of step 3.
-    assert_eq!((with_a_format, without, refused), (19, 1, 1));
+    // Five logs of step 1, fourteen hard files and the three files of step 3.
+    assert_eq!((with_a_format, without, refused), (20, 1, 1));
 }
 
 /// The result for `testdata/datetime.log`. This text fixes the names and the order of the
@@ -410,7 +410,7 @@ fn records_out_of_order_have_a_note() {
     assert_eq!(description.out_of_order, 3);
     assert_eq!(
         description.notes,
-        ["3 records are earlier than the record before them."]
+        ["3 records are earlier than a record before them."]
     );
 
     // One record is written as one.
@@ -424,7 +424,15 @@ fn records_out_of_order_have_a_note() {
     assert_eq!(description.out_of_order, 1);
     assert_eq!(
         description.notes,
-        ["1 record is earlier than the record before it."]
+        ["1 record is earlier than a record before it."]
+    );
+
+    // The burst of six lines: five of them are later than the record before them.
+    let description = described_log("late-burst.log", &NO_OPTIONS);
+    assert_eq!(description.out_of_order, 6);
+    assert_eq!(
+        description.notes,
+        ["6 records are earlier than a record before them."]
     );
 }
 
@@ -442,7 +450,7 @@ fn the_notes_come_in_their_order() {
         description.notes,
         [
             "The timestamps have no year. The last record was given the year 2027, as asked.",
-            "1 record is earlier than the record before it.",
+            "1 record is earlier than a record before it.",
         ]
     );
 }

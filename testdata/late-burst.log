@@ -1,0 +1,24 @@
+2026-03-14T09:15:02.100Z INFO gateway Starting gateway 5.1.0, collecting lines from 2 workers
+2026-03-14T09:15:02.640Z INFO worker-a Connected to gateway.example.com
+2026-03-14T09:15:03.015Z INFO worker-b Connected to gateway.example.com
+2026-03-14T09:15:05.480Z INFO worker-a Request 701 GET /prices took 42 ms
+2026-03-14T09:15:08.910Z INFO worker-a Request 702 POST /orders took 118 ms
+2026-03-14T09:15:12.305Z INFO worker-a Request 703 GET /prices took 39 ms
+2026-03-14T09:15:15.770Z INFO worker-a Request 704 GET /prices took 44 ms
+2026-03-14T09:15:19.200Z INFO worker-a Price list reload started, requests wait
+2026-03-14T09:15:31.200Z INFO worker-a Price list reloaded: 1280 items in 12000 ms
+2026-03-14T09:15:34.650Z INFO worker-a Request 705 POST /orders took 125 ms
+2026-03-14T09:15:38.020Z INFO worker-a Request 706 GET /prices took 37 ms
+2026-03-14T09:15:41.400Z INFO worker-a Request 707 GET /prices took 41 ms
+2026-03-14T09:15:44.750Z INFO worker-a Request 708 GET /prices took 43 ms
+2026-03-14T09:15:13.900Z INFO worker-b Request 801 GET /stock took 310 ms
+2026-03-14T09:15:14.420Z INFO worker-b Request 802 GET /stock took 95 ms
+2026-03-14T09:15:14.980Z INFO worker-b Request 803 GET /stock took 88 ms
+2026-03-14T09:15:15.310Z WARN worker-b Request 804 GET /stock took 1204 ms
+2026-03-14T09:15:15.860Z INFO worker-b Request 805 GET /stock took 102 ms
+2026-03-14T09:15:16.500Z ERROR worker-b Request 806 GET /stock failed: no answer from stock.example.com in 2000 ms
+2026-03-14T09:15:45.750Z WARN gateway 6 lines of worker-b came late: its buffer holds lines for 30 s
+2026-03-14T09:15:47.300Z INFO worker-a Request 709 GET /prices took 40 ms
+2026-03-14T09:15:49.120Z INFO gateway Buffer of worker-b turned off
+2026-03-14T09:15:51.480Z INFO worker-b Request 807 GET /stock took 91 ms
+2026-03-14T09:15:53.040Z INFO gateway 16 requests in 51 s, 1 failed, 6 lines late

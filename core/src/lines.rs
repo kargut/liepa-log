@@ -60,6 +60,28 @@ pub struct Line<'a> {
     pub end: LineEnd,
 }
 
+/// Counts the bytes that are read from a source.
+pub(crate) struct Counted<R> {
+    source: R,
+    /// How many bytes the source gave so far.
+    pub(crate) bytes: u64,
+}
+
+impl<R> Counted<R> {
+    /// A source of which no byte was read yet.
+    pub(crate) fn new(source: R) -> Counted<R> {
+        Counted { source, bytes: 0 }
+    }
+}
+
+impl<R: Read> Read for Counted<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let read = self.source.read(buf)?;
+        self.bytes += read as u64;
+        Ok(read)
+    }
+}
+
 /// A line that was found in the buffer, before it is handed on.
 struct Found {
     /// How many bytes are handed on, from the start of the line in the buffer.

@@ -1,9 +1,10 @@
 # Sample logs
 
-Twenty-one small invented logs. Five are easy: one for each timestamp family
+Twenty-two small invented logs. Five are easy: one for each timestamp family
 that liepa-log reads, and every line is a record. Fourteen are hard: one for
-each case that step 2 must read right. Two are for step 3: one where the
-level is hard to find, and one that crosses midnight. Steps 2 and 3 test the
+each case that step 2 must read right. Three are for step 3: one where the
+level is hard to find, one that crosses midnight, and one where a worker
+writes its lines thirty seconds late. Steps 2 and 3 test the
 line reader, the timestamp parsers and the time questions against them. Each
 file is short enough to check by reading.
 
@@ -160,20 +161,21 @@ This file is the only other file in the folder.
 
 ## The files of step 3
 
-Two files, one for each thing that no other log tests well: a level that is
-hard to find, and a time of day that means two days. In both, every line is
-a record, lines end with `\n`, the last line too, the text is UTF-8, and
-times only go up.
+Three files, one for each thing that no other log tests well: a level that
+is hard to find, a time of day that means two days, and a gap that was never
+there. In all three, every line is a record, lines end with `\n`, the last
+line too, and the text is UTF-8. In the first two, times only go up.
 
 | File | Family and place | Lines | What it is for |
 |---|---|---|---|
 | `levels.log` | `datetime` at the start | 30 | Every way to write a level, and seven lines with a word that looks like a level and is none |
 | `two-days.log` | `datetime` at the start | 16 | A job that runs over midnight, with a gap of 45 seconds across it |
+| `late-burst.log` | `iso8601` at the start | 24 | Six lines in a row that were written thirty seconds late, and the record after them |
 
 Their facts have the eight shared keys, then the five level keys, then the
 keys of the file.
 
-Three things to know before writing a test:
+Four things to know before writing a test:
 
 - **`levels.log` is the morning of 14 March 2026 from 09:15.** Nine
   programs log through one relay, and each writes its level in its own way:
@@ -189,17 +191,30 @@ Three things to know before writing a test:
 - **`two-days.log` writes whole seconds,** from 23:58:04 on 14 March 2026
   to 00:03:10 on 15 March. Line 6 is at 23:59:40 and line 7 is at 00:00:25.
   Every line has `INFO`, `WARN` or `ERROR` right after the time.
+- **`late-burst.log` has a clock that its lines do not follow.** Two workers
+  log through a gateway, with `Z` after the milliseconds, from 09:15:02 on
+  14 March 2026. The buffer of `worker-b` holds its lines for thirty seconds
+  and writes six of them at once: lines 14 to 19 are 28 to 31 seconds
+  earlier than line 13, and among themselves their times go up. Line 20 is
+  one second later than line 13. Measured from line 19 it would have a gap
+  of 29.250 seconds, and the log was silent for one. The one silence that
+  is real is the 12 seconds after line 8. Every other gap, measured from
+  the latest time so far, is under 5 seconds. The first record has the
+  earliest time of the file, and the last record the latest.
 
 ## Keys that only some facts files have
 
 | Key | In the facts of | Means |
 |---|---|---|
-| `level_errors`, `level_warnings`, `level_info`, `level_debug`, `level_none` | The five easy logs, `levels.log`, `two-days.log` | The records of each level, and the records without one. See "The facts files" |
+| `level_errors`, `level_warnings`, `level_info`, `level_debug`, `level_none` | The five easy logs, `levels.log`, `two-days.log`, `late-burst.log` | The records of each level, and the records without one. See "The facts files" |
 | `trap_lines` | `levels.log` | The lines of the seven traps, with commas. Each has a word that looks like a level and is none |
 | `far_word_line` | `levels.log` | The last trap: its `ERROR` starts more than 64 bytes after the timestamp, which is too far to be a level |
 | `first_day`, `last_day` | `two-days.log` | The day of the first record and the day of the last |
 | `midnight_after_line` | `two-days.log` | The last line of 14 March |
 | `gap_after_line`, `gap_seconds` | `two-days.log` | The line of the record before the longest gap, and its 45 seconds. Every other gap is under 30 seconds |
+| `gap_after_line`, `gap_seconds` | `late-burst.log` | The same two for the longest gap by the clock, the latest time of the records so far: 12 seconds. Every other such gap is under 5 seconds |
+| `false_gap_after_line` | `late-burst.log` | The last line of the burst |
+| `false_gap_seconds` | `late-burst.log` | The gap that the record after the burst would have, measured from that line and not from the clock. It is longer than `gap_seconds`, and no answer reports it |
 | `lines_before_first_record` | `stacktrace.log` | The lines of the banner. They belong to no record |
 | `record_lines` | `stacktrace.log` | The first line of every record, with commas |
 | `longest_record_lines` | `stacktrace.log` | How many lines the longest record has, with its first line |
@@ -213,8 +228,8 @@ Three things to know before writing a test:
 | `invalid_lines` | `invalid-utf8.log` | The lines with a byte that is not UTF-8: `0xFF` inside line 3, and `0xC4` at the end of line 6 |
 | `year_of_last_record` | `syslog.log`, `syslog-newyear.log` | The year a test must name, because the file does not |
 | `newyear_after_line` | `syslog-newyear.log` | The last line of 2026 |
-| `out_of_order` | `out-of-order.log` | How many records are earlier than the record before them |
-| `out_of_order_lines` | `out-of-order.log` | The lines of those records |
+| `out_of_order` | `out-of-order.log`, `late-burst.log` | How many records are out of order: earlier than the latest time of the records before them |
+| `out_of_order_lines` | `out-of-order.log`, `late-burst.log` | The lines of those records |
 
 The keys of the hard case come after the eight shared keys. In
 `syslog.facts.txt`, `year_of_last_record` comes after `last_time_iso`. In

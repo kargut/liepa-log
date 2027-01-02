@@ -8,6 +8,7 @@ mod common;
 
 use std::collections::BTreeSet;
 use std::fs::{self, File};
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use common::{Facts, logs, testdata};
@@ -72,10 +73,11 @@ fn every_text(path: &Path, options: IndexOptions) -> Vec<TextLine> {
 fn every_record(path: &Path, format: Option<Format>, first_year: i32) -> Vec<(u64, Time)> {
     struct Records(Vec<(u64, Time)>);
     impl Visitor for Records {
-        fn line(&mut self, line: Line<'_>, record: Option<RecordStart>) {
+        fn line(&mut self, line: Line<'_>, record: Option<RecordStart>) -> ControlFlow<()> {
             if let Some(record) = record {
                 self.0.push((line.number, record.time));
             }
+            ControlFlow::Continue(())
         }
     }
     let mut records = Records(Vec::new());
@@ -127,11 +129,11 @@ fn every_log_of_testdata_has_its_facts_and_every_facts_file_its_log() {
     }
 
     // So the tests that walk the folder read every log of it: five of step 1, fourteen
-    // hard files and the two files of step 3.
+    // hard files and the three files of step 3.
     let walked: Vec<String> = logs().into_iter().map(|(name, _)| name).collect();
     assert_eq!(walked.iter().collect::<Vec<_>>(), logs_there);
-    assert_eq!(walked.len(), 21);
-    assert_eq!(facts_files.len(), 21);
+    assert_eq!(walked.len(), 22);
+    assert_eq!(facts_files.len(), 22);
 }
 
 // ---------------------------------------------------------- Windows and Unix twins
@@ -418,6 +420,6 @@ fn the_code_of_the_core_is_synchronous() {
         }
         files += 1;
     }
-    // The twelve modules and `lib.rs`.
-    assert_eq!(files, 13);
+    // The fourteen modules and `lib.rs`.
+    assert_eq!(files, 15);
 }

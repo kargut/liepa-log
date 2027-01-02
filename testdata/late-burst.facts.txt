@@ -1,0 +1,19 @@
+family: iso8601
+place: start
+lines: 24
+records: 24
+first_time: 2026-03-14T09:15:02.100Z
+last_time: 2026-03-14T09:15:53.040Z
+first_time_iso: 2026-03-14T09:15:02.100Z
+last_time_iso: 2026-03-14T09:15:53.040Z
+level_errors: 1
+level_warnings: 2
+level_info: 21
+level_debug: 0
+level_none: 0
+out_of_order: 6
+out_of_order_lines: 14, 15, 16, 17, 18, 19
+gap_after_line: 8
+gap_seconds: 12
+false_gap_after_line: 19
+false_gap_seconds: 29.250

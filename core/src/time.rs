@@ -57,6 +57,18 @@ impl Time {
         Time::from_date(year, month, day, self.0.rem_euclid(MICROS_PER_DAY))
     }
 
+    /// The microseconds from 1970-01-01 00:00:00 to the time.
+    pub const fn micros(self) -> i64 {
+        self.0
+    }
+
+    /// The time that is `micros` microseconds later, or earlier for a negative number. It
+    /// stops at the ends of what the integer holds.
+    #[must_use]
+    pub const fn plus_micros(self, micros: i64) -> Time {
+        Time(self.0.saturating_add(micros))
+    }
+
     /// Writes the time as ISO 8601 with `T`, such as `2026-03-14T09:15:02`.
     ///
     /// The fraction has 0, 3 or 6 digits, the fewest that lose nothing. With `zoned`, for a
@@ -304,6 +316,20 @@ mod tests {
         assert_eq!(year_of_micros(-1), 1969);
         assert_eq!(year_of_micros(last_micro.0), 2026);
         assert_eq!(year_of_micros(last_micro.0 + 1), 2027);
+    }
+
+    #[test]
+    fn a_time_moves_by_microseconds_and_stops_at_the_ends() {
+        let time = Time::from_date(2026, 3, 14, 33_302 * MICROS_PER_SECOND).unwrap();
+        assert_eq!(time.micros(), 20_526 * MICROS_PER_DAY + 33_302_000_000);
+        assert_eq!(time.plus_micros(1).micros(), time.micros() + 1);
+        assert_eq!(
+            time.plus_micros(-1).to_iso(false),
+            "2026-03-14T09:15:01.999999"
+        );
+        assert_eq!(time.plus_micros(0), time);
+        assert_eq!(Time(i64::MAX - 1).plus_micros(5), Time(i64::MAX));
+        assert_eq!(Time(i64::MIN + 1).plus_micros(-5), Time(i64::MIN));
     }
 
     #[test]

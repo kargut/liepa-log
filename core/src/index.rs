@@ -6,13 +6,14 @@
 //! from the old one.
 
 use std::fs::File;
-use std::io::{self, Read, Seek, SeekFrom};
+use std::io::{Seek, SeekFrom};
+use std::ops::ControlFlow;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::detect::{Detection, detect, fill};
 use crate::error::Error;
 use crate::format::{Format, TimeFormat};
-use crate::lines::{Line, LineEnd, LineReader};
+use crate::lines::{Counted, Line, LineEnd, LineReader};
 use crate::pass::{CarriedYear, RecordStart, Visitor, pass};
 use crate::time::{FIRST_YEAR, LAST_YEAR, MICROS_PER_DAY, Time, year_of_micros};
 use crate::timestamp::{Family, Zone, parse_timestamp};
@@ -36,6 +37,8 @@ pub struct Checkpoint {
     /// The highest time of the records that start before the line. It is absent while no
     /// record has started. It never goes down from one checkpoint to the next.
     pub time: Option<Time>,
+    /// The number of records that start before the line.
+    pub records: u64,
 }
 
 /// The first or the last record of a file.
@@ -62,7 +65,8 @@ pub struct Totals {
     pub first_record: Option<RecordMark>,
     /// The last record. Its time is not the latest one when records are out of order.
     pub last_record: Option<RecordMark>,
-    /// The records that are earlier than the record before them.
+    /// The records that are out of order: each is earlier than the clock before it, the
+    /// latest time of the records above it.
     pub out_of_order: u64,
     /// The length of the longest line in bytes, without its line end. A line over 1 MB is
     /// counted in full.
@@ -121,6 +125,8 @@ pub struct Index {
     /// nothing. The sample of detection, the first 4 KB and the timestamp of the last
     /// record are not counted.
     pub bytes_read: u64,
+    /// The offset of the first line of the first record. It is 0 for a file with no record.
+    first_record_offset: u64,
     /// Where a pass goes on when the file has grown.
     resume: Progress,
 }
@@ -214,6 +220,15 @@ impl Index {
         self.zone().is_some_and(|zone| zone != Zone::None)
     }
 
+    /// The offset of the first line of the first record, or nothing for a file with no
+    /// record.
+    pub(crate) fn first_record_offset(&self) -> Option<u64> {
+        self.totals
+            .first_record
+            .as_ref()
+            .map(|_| self.first_record_offset)
+    }
+
     /// Whether the last line of the file had no line end when the pass read it.
     pub(crate) fn last_line_is_open(&self) -> bool {
         // Such a line is counted, and the next pass starts with it again.
@@ -285,8 +300,10 @@ struct Progress {
     longest_line: u64,
     crlf_lines: u64,
     first: Option<SeenRecord>,
+    /// The offset of the first line of the first record.
+    first_offset: u64,
     last: Option<SeenRecord>,
-    /// The highest time of the records so far.
+    /// The clock: the highest time of the records so far.
     highest: Option<Time>,
     /// The year of the first record of a syslog file, for as long as there is no record.
     year: i32,
@@ -303,6 +320,7 @@ impl Progress {
             longest_line: 0,
             crlf_lines: 0,
             first: None,
+            first_offset: 0,
             last: None,
             highest: None,
             year,
@@ -356,10 +374,7 @@ impl Run {
         let (offset, line) = (self.progress.next_offset, self.progress.next_line);
         let mut year = self.progress.carried_year();
         file.seek(SeekFrom::Start(offset))?;
-        let mut counted = Counted {
-            source: file,
-            bytes: 0,
-        };
+        let mut counted = Counted::new(file);
         let reader = LineReader::at_line(&mut counted, offset, line)
             .up_to(size)
             .stop_when(stop);
@@ -398,6 +413,7 @@ impl Run {
             detection,
             file: state,
             bytes_read,
+            first_record_offset: progress.first_offset,
             resume: self.before_open_line.unwrap_or(progress),
         })
     }
@@ -415,12 +431,13 @@ impl Run {
             self.before_open_line = Some(self.progress);
         }
         if line.number == self.next_checkpoint {
-            // Before the record of this line is counted: the time is of the records that
-            // start before the line.
+            // Before the record of this line is counted: the time and the count are of the
+            // records that start before the line.
             self.checkpoints.push(Checkpoint {
                 line: line.number,
                 offset: line.offset,
                 time: self.progress.highest,
+                records: self.progress.records,
             });
             self.next_checkpoint += self.checkpoint_lines;
         }
@@ -429,7 +446,7 @@ impl Run {
 
 impl Visitor for Run {
     #[inline]
-    fn line(&mut self, line: Line<'_>, record: Option<RecordStart>) {
+    fn line(&mut self, line: Line<'_>, record: Option<RecordStart>) -> ControlFlow<()> {
         if line.number == self.next_checkpoint || line.end == LineEnd::None {
             self.rare_line(&line);
         }
@@ -441,7 +458,7 @@ impl Visitor for Run {
         progress.crlf_lines += u64::from(line.end == LineEnd::CrLf);
 
         let Some(record) = record else {
-            return;
+            return ControlFlow::Continue(());
         };
         let seen = SeenRecord {
             line: line.number,
@@ -450,14 +467,19 @@ impl Visitor for Run {
             len: record.len,
         };
         progress.records += 1;
-        match progress.last {
-            Some(last) => progress.out_of_order += u64::from(record.time < last.time),
-            None => progress.first = Some(seen),
-        }
-        if progress.highest.is_none_or(|highest| record.time > highest) {
-            progress.highest = Some(record.time);
+        match progress.highest {
+            // A record that is earlier than the clock is out of order, and leaves the
+            // clock as it is.
+            Some(clock) if record.time < clock => progress.out_of_order += 1,
+            Some(_) => progress.highest = Some(record.time),
+            None => {
+                progress.first = Some(seen);
+                progress.first_offset = line.offset;
+                progress.highest = Some(record.time);
+            }
         }
         progress.last = Some(seen);
+        ControlFlow::Continue(())
     }
 }
 
@@ -467,20 +489,6 @@ fn read_text(mut file: &File, offset: u64, len: usize) -> Result<String, Error> 
     file.seek(SeekFrom::Start(offset))?;
     let read = fill(&mut file, &mut bytes)?;
     Ok(String::from_utf8_lossy(&bytes[..read]).into_owned())
-}
-
-/// Counts the bytes that are read from a source.
-struct Counted<R> {
-    source: R,
-    bytes: u64,
-}
-
-impl<R: Read> Read for Counted<R> {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let read = self.source.read(buf)?;
-        self.bytes += read as u64;
-        Ok(read)
-    }
 }
 
 #[cfg(test)]

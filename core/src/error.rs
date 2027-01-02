@@ -71,6 +71,13 @@ pub enum Error {
     /// The text of a time has a zone, and the times of the file have none. The text is
     /// inside.
     ZoneNotInFile(String),
+    /// An interval was asked for whose `to` is not after its `from`.
+    ToNotAfterFrom {
+        /// The `from` of the interval, as all times of the file are written.
+        from: String,
+        /// The `to` of the interval.
+        to: String,
+    },
     /// A question about time was asked of a file that has no format.
     NoTimestamps(PathBuf),
     /// A question about time was asked of a file that has a format and no record.
@@ -160,6 +167,11 @@ impl fmt::Display for Error {
                 "{text:?} has a zone, and the times of the file have none. Write the time \
                  without a zone"
             ),
+            Error::ToNotAfterFrom { from, to } => write!(
+                f,
+                "to is {to}, and from is {from}. Pass a to that is later than from, or leave \
+                 one of them out"
+            ),
             Error::NoTimestamps(path) => write!(
                 f,
                 "{} has no timestamps that liepa-log found, so it has no times to ask for. \
@@ -225,6 +237,10 @@ mod tests {
                 last_day: "2026-03-15".to_owned(),
             },
             Error::ZoneNotInFile("11:52:02Z".to_owned()),
+            Error::ToNotAfterFrom {
+                from: "2026-03-14T09:16:00".to_owned(),
+                to: "2026-03-14T09:15:00".to_owned(),
+            },
             Error::NoTimestamps(path()),
             Error::NoRecords(
                 path(),
@@ -263,6 +279,8 @@ mod tests {
                  the date too, as in 2026-03-14T11:52",
                 "\"11:52:02Z\" has a zone, and the times of the file have none. Write the \
                  time without a zone",
+                "to is 2026-03-14T09:15:00, and from is 2026-03-14T09:16:00. Pass a to that \
+                 is later than from, or leave one of them out",
                 "logs/app.log has no timestamps that liepa-log found, so it has no times to \
                  ask for. Pass a time format, or read the file by lines",
                 "logs/app.log has no line with a timestamp of the format syslog@start, so it \

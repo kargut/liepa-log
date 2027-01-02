@@ -4,6 +4,7 @@
 //! the pass knows nothing of what is kept: it hands every line to a visitor.
 
 use std::io::Read;
+use std::ops::ControlFlow;
 
 use crate::error::Error;
 use crate::format::{Format, find_timestamp};
@@ -29,7 +30,10 @@ pub trait Visitor {
     /// `line` is what the line reader knows: the number, the offset, the first bytes, the
     /// full length and how the line ended. `record` is there when the line starts a record.
     /// The number and the offset of the line are then those of the record.
-    fn line(&mut self, line: Line<'_>, record: Option<RecordStart>);
+    ///
+    /// A visitor that returns `ControlFlow::Break(())` has enough: the pass ends there,
+    /// without an error, and reads no line after this one.
+    fn line(&mut self, line: Line<'_>, record: Option<RecordStart>) -> ControlFlow<()>;
 }
 
 /// The year that a pass carries through a file of the `syslog` family, whose timestamps
@@ -68,7 +72,7 @@ impl CarriedYear {
     /// Returns nothing when the day does not exist in the year it would get. The line is
     /// then not a record, and the carried year stays as it was.
     #[inline]
-    fn date(&mut self, written: NoYear) -> Option<Time> {
+    pub(crate) fn date(&mut self, written: NoYear) -> Option<Time> {
         let month = written.month();
         let year = if self.month == 0 {
             self.year
@@ -86,12 +90,35 @@ impl CarriedYear {
     }
 }
 
+/// What a line of a file of the given format starts: a record, or nothing.
+///
+/// This is what the pass asks for every line, for a caller that reads a few lines itself.
+/// `year` is read and changed only by a timestamp without a year.
+#[inline]
+pub(crate) fn record_start(
+    format: Format,
+    line: &[u8],
+    year: &mut CarriedYear,
+) -> Option<RecordStart> {
+    let (at, timestamp) = find_timestamp(format, line)?;
+    let time = match timestamp.when {
+        When::NoYear(written) => year.date(written)?,
+        When::Time(time) => time,
+    };
+    Some(RecordStart {
+        time,
+        at,
+        len: timestamp.len,
+    })
+}
+
 /// Walks the lines that `reader` gives, finds the records among them and hands every line
 /// to `visitor`.
 ///
 /// The reader decides the part of the file: from byte 0 or from a known line, up to the end
 /// or to an offset, and when to stop. A line starts a record when the format has a
-/// timestamp at its place. Without a format there are lines and no records.
+/// timestamp at its place. Without a format there are lines and no records. The pass ends
+/// before the end of the part when the visitor says that it has enough.
 ///
 /// `year` is read and changed only for the `syslog` family. There it says in which year the
 /// first record is, and at the end it holds the year of the last one.
@@ -108,25 +135,19 @@ where
 {
     let Some(format) = format else {
         while let Some(line) = reader.next_line()? {
-            visitor.line(line, None);
+            if visitor.line(line, None).is_break() {
+                break;
+            }
         }
         return Ok(());
     };
 
     if format.family == Family::Syslog {
         while let Some(line) = reader.next_line()? {
-            let record = find_timestamp(format, line.bytes).and_then(|(at, timestamp)| {
-                let time = match timestamp.when {
-                    When::NoYear(written) => year.date(written)?,
-                    When::Time(time) => time,
-                };
-                Some(RecordStart {
-                    time,
-                    at,
-                    len: timestamp.len,
-                })
-            });
-            visitor.line(line, record);
+            let record = record_start(format, line.bytes, year);
+            if visitor.line(line, record).is_break() {
+                break;
+            }
         }
     } else {
         // The four families that write a year pay nothing for the one that does not.
@@ -142,7 +163,9 @@ where
                 },
                 None => None,
             };
-            visitor.line(line, record);
+            if visitor.line(line, record).is_break() {
+                break;
+            }
         }
     }
     Ok(())

@@ -7,6 +7,8 @@
 use std::fs;
 use std::path::PathBuf;
 
+use liepa_log_testgen::{Options, write_log};
+
 /// The path of a file of `testdata/`.
 pub fn testdata(name: &str) -> PathBuf {
     [env!("CARGO_MANIFEST_DIR"), "..", "testdata", name]
@@ -81,6 +83,43 @@ impl Facts {
             })
             .collect()
     }
+}
+
+/// The naive reader: every line of `data` with its offset and its bytes, split at `\n`. A
+/// `\r` before the `\n` is not part of the line.
+pub fn naive_lines(data: &[u8]) -> Vec<(u64, &[u8])> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    while start < data.len() {
+        let (end, next) = match data[start..].iter().position(|&byte| byte == b'\n') {
+            Some(at) if at > 0 && data[start + at - 1] == b'\r' => (start + at - 1, start + at + 1),
+            Some(at) => (start + at, start + at + 1),
+            None => (data.len(), data.len()),
+        };
+        lines.push((start as u64, &data[start..end]));
+        start = next;
+    }
+    lines
+}
+
+/// A generated log and its facts.
+pub fn generated(size: u64, seed: u64) -> (Vec<u8>, liepa_log_testgen::Facts) {
+    let mut data = Vec::new();
+    let facts = write_log(&Options { size, seed }, &mut data).unwrap();
+    assert_eq!(data.len() as u64, facts.bytes);
+    (data, facts)
+}
+
+/// The value of a key in a facts file of the generator, as the text between its quotes or
+/// up to the comma.
+pub fn json_value<'a>(json: &'a str, key: &str) -> &'a str {
+    let after = json
+        .split_once(&format!("\"{key}\":"))
+        .unwrap_or_else(|| panic!("no {key} in the facts"))
+        .1
+        .trim_start();
+    let end = after.find([',', '\n']).unwrap();
+    after[..end].trim_matches('"')
 }
 
 /// Every log of `testdata/` with its facts, by name: each file that has a facts file beside
