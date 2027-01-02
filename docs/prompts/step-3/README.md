@@ -227,7 +227,7 @@ text that `--time-format` takes, the interval, and notes.
 | Exact | The count, the minimum, the maximum, the mean, and the records out of order | The plan's list |
 | The mean | The sum of the gaps in microseconds, divided by the count and rounded half up to a whole microsecond | A second calculation gets the same number |
 | The histogram | Whole numbers only. A gap under 128 microseconds has a bucket of its own. Above that, a bucket is named by the place of the highest bit and the six bits after it | No logarithm for each record. A bucket is at most 1/64 wide |
-| A percentile | Nearest rank: the gap at place ⌈p × count / 100⌉ of the sorted gaps. Reported as the middle of its bucket, rounded half up to three significant digits, and never outside the minimum and the maximum | More digits would claim what the histogram does not know |
+| A percentile | Nearest rank: the gap at place ⌈p × count / 100⌉ of the sorted gaps. Reported as the middle of its bucket, rounded half up to four significant digits, and never outside the minimum and the maximum | More digits would claim what the histogram does not know. Three are too few: the rounding adds up to 0.5% to the 0.8% of the bucket, and can move a value out of its bucket |
 | The stated error | `percentile_error` is 0.01: a percentile is within 1% of the gap at that rank | The architecture's rule |
 | Reported | p50, p90, p95 and p99 | The plan's list |
 | Outliers | Tukey's upper fence: q3 + 1.5 × (q3 − q1), with q1 and q3 as p25 and p75. The fence is then moved up to the edge of its bucket | The count over the fence is exact, and the result names the fence that was used |

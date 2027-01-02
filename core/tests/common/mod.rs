@@ -4,10 +4,14 @@
 
 #![allow(dead_code)]
 
+use std::cmp::Reverse;
 use std::fs;
 use std::path::PathBuf;
 
-use liepa_log_core::{Format, IndexOptions, Store, Time, When, find_timestamp};
+use liepa_log_core::{
+    AnsweredRecord, Duration, Format, GAP_TEXT_CHARS, Gap, GapAfter, IndexOptions, Store, Time,
+    When, find_timestamp,
+};
 use liepa_log_testgen::{Options, write_log};
 
 /// The path of a file of `testdata/`.
@@ -252,6 +256,90 @@ pub fn naive_of(name: &str) -> Vec<NaiveRecord> {
     assert_eq!(format.family.name(), facts.text("family"), "{name}");
     let data = fs::read(testdata(name)).unwrap();
     naive_records(&data, format, options.year)
+}
+
+/// A gap by the naive calculation: its microseconds, the record that set the clock, and
+/// the record whose gap it is.
+pub type NaiveGap<'a> = (i64, &'a NaiveRecord, &'a NaiveRecord);
+
+/// The records of an interval by the naive calculation: those whose clock is at or after
+/// `from` and before `to`.
+pub fn naive_range(
+    records: &[NaiveRecord],
+    from: Option<Time>,
+    to: Option<Time>,
+) -> Vec<&NaiveRecord> {
+    records
+        .iter()
+        .filter(|record| {
+            from.is_none_or(|from| record.clock >= from) && to.is_none_or(|to| record.clock < to)
+        })
+        .collect()
+}
+
+/// The gaps of some records that follow each other, by the naive calculation. Every gap is
+/// held in memory. It is measured from the latest time of the records before it, and the
+/// record before it is the last one that had that time. Then the gaps are sorted: the
+/// longest first, and equal ones in the order of the file.
+pub fn naive_gaps<'a>(records: &[&'a NaiveRecord]) -> Vec<NaiveGap<'a>> {
+    let mut gaps = Vec::new();
+    let Some((&first, rest)) = records.split_first() else {
+        return gaps;
+    };
+    let mut clock = first;
+    for &record in rest {
+        let micros = (record.time.micros() - clock.time.micros()).max(0);
+        gaps.push((micros, clock, record));
+        if record.time >= clock.time {
+            clock = record;
+        }
+    }
+    // A sort that keeps equal ones in their order.
+    gaps.sort_by_key(|&(micros, _, _)| Reverse(micros));
+    gaps
+}
+
+/// A naive gap as an answer holds it, for a line before it that is short enough not to be
+/// cut.
+pub fn answered(gap: &NaiveGap<'_>, zoned: bool) -> Gap {
+    let &(micros, before, after) = gap;
+    let text = before.text();
+    assert!(text.chars().count() <= GAP_TEXT_CHARS, "{text}");
+    Gap {
+        seconds: Duration::from_micros(micros),
+        before: AnsweredRecord {
+            line: before.line,
+            time: before.time.to_iso(zoned),
+            text,
+            cut_bytes: None,
+        },
+        after: GapAfter {
+            line: after.line,
+            time: after.time.to_iso(zoned),
+        },
+    }
+}
+
+/// The note on so many records out of order, or no note for none.
+pub fn late_note(late: usize) -> Vec<String> {
+    match late {
+        0 => Vec::new(),
+        1 => vec![
+            "1 record of the interval is earlier than a record before it. It counts at the \
+             time of the latest record before it, with a gap of zero."
+                .to_owned(),
+        ],
+        late => vec![format!(
+            "{late} records of the interval are earlier than a record before them. Each \
+             counts at the time of the latest record before it, with a gap of zero."
+        )],
+    }
+}
+
+/// How many records of an interval are out of order in it: the first one is not, whatever
+/// stands above it.
+pub fn late_in(inside: &[&NaiveRecord]) -> usize {
+    inside.iter().skip(1).filter(|record| record.late).count()
 }
 
 /// The keys of a JSON text, in the order in which they stand in it: every string that a

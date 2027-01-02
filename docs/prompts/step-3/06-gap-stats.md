@@ -60,9 +60,12 @@ From the histogram:
 - **A percentile p** is the gap at place ⌈p × count / 100⌉ of the sorted
   gaps, counted from 1. Calculate the place in whole numbers. Find the
   bucket that holds that place, and take its middle.
-- **Round** the middle half up to three significant digits: 1,875,968
-  becomes 1,880,000. A value under 1,000 has three digits or fewer and
-  stays.
+- **Round** the middle half up to four significant digits: 1,875,968
+  becomes 1,876,000. A value under 10,000 has four digits or fewer and
+  stays. Three digits are too few: the rounding can move a value by 0.5%,
+  and with the 0.8% of the bucket that is over the 1% that the result
+  states. It can also move q3 out of the bucket of the gap at its place.
+  Four digits move a value by 0.05% at most, and it stays in its bucket.
 - **Then keep it inside** the minimum and the maximum, which are exact.
 - **p50, p90, p95 and p99** are reported. p25 and p75 are the q1 and q3 of
   the outliers, made the same way.
@@ -103,15 +106,15 @@ fields:
   "max_seconds": 90.0,
   "mean_seconds": 4.172286,
   "percentiles": {
-    "p50": 1.88,
-    "p90": 6.46,
-    "p95": 7.63,
-    "p99": 89.7
+    "p50": 1.876,
+    "p90": 6.455,
+    "p95": 7.635,
+    "p99": 89.65
   },
   "percentile_error": 0.01,
   "outliers": {
-    "q1_seconds": 0.121,
-    "q3_seconds": 4.01,
+    "q1_seconds": 0.1213,
+    "q3_seconds": 4.014,
     "fence_seconds": 9.961472,
     "total": 1,
     "returned": 1,
@@ -136,8 +139,8 @@ How these numbers come about, so that you can check the code against them
 by hand. The 49 gaps add up to 204,442,000 microseconds. The gap at place
 25 is 1,873,000, in a bucket with the middle 1,875,968. q1 is the gap at
 place 13, 121,000, with the middle 121,344. q3 is the gap at place 37,
-4,012,000, with the middle 4,014,080. The fence is 4,010,000 + 1.5 ×
-3,889,000 = 9,843,500, and the edge of its bucket is 9,961,472. If the
+4,012,000, with the middle 4,014,080. The fence is 4,014,000 + 1.5 ×
+3,892,700 = 9,853,050, and the edge of its bucket is 9,961,472. If the
 code gives other numbers, find out which is right, and report it.
 
 - **`limit`** is 1 to 100, and 10 when not given. It limits the list of
@@ -183,7 +186,7 @@ interval in memory, sorts them, and works in whole microseconds:
   The minimum, the maximum, the mean and every percentile are 1, and there
   is no outlier.
 - **The rounding:** a file made in the test with one gap of 1 second, ten
-  of 1,234,567 microseconds and one of 2 seconds. The median is 1.24: the
+  of 1,234,567 microseconds and one of 2 seconds. The median is 1.237: the
   middle of its bucket is 1,236,992. The minimum is 1 and the maximum 2.
 - **Inside the minimum and the maximum:** a file whose gaps are all
   1,234,567 microseconds. Every percentile is 1.234567.
@@ -246,7 +249,7 @@ Then confirm the tests can fail, restoring the code after each:
 
 1. Name a bucket by the five bits after the highest, and see the test of
    the middle fail.
-2. Skip the rounding to three digits, and see the test of the rounding
+2. Skip the rounding to four digits, and see the test of the rounding
    fail.
 3. Leave the fence where the formula puts it, and count the outliers from
    the start of its bucket. See the count of outliers fail on a file where

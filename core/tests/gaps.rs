@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use common::{
-    Facts, NaiveRecord, generated, json_keys, logs_with_a_family, naive_of, naive_records,
-    options_of,
+    Facts, NaiveGap, NaiveRecord, answered, generated, json_keys, late_in, late_note,
+    logs_with_a_family, naive_gaps, naive_of, naive_range, naive_records, options_of,
 };
 use liepa_log_core::{
-    AnsweredRecord, DEFAULT_GAPS, Duration, Error, GAP_TEXT_CHARS, Gap, GapAfter, GapsOptions,
-    GapsResult, IndexOptions, Interval, LINE_BUFFER_BYTES, LongestGaps, MAX_GAPS, Store, Time,
-    answer_gaps, find_gaps, locate_interval, walk,
+    DEFAULT_GAPS, Duration, Error, GAP_TEXT_CHARS, Gap, GapsOptions, GapsResult, IndexOptions,
+    Interval, LINE_BUFFER_BYTES, LongestGaps, MAX_GAPS, Store, answer_gaps, find_gaps,
+    locate_interval, walk,
 };
 
 // ------------------------------------------------------------------ the helpers
@@ -102,64 +102,6 @@ fn seconds(seconds: u64) -> i64 {
     seconds as i64 * 1_000_000
 }
 
-/// A gap by the naive calculation: its microseconds, the record that set the clock, and
-/// the record whose gap it is.
-type NaiveGap<'a> = (i64, &'a NaiveRecord, &'a NaiveRecord);
-
-/// The records of an interval by the naive calculation: those whose clock is at or after
-/// `from` and before `to`.
-fn naive_range(records: &[NaiveRecord], from: Option<Time>, to: Option<Time>) -> Vec<&NaiveRecord> {
-    records
-        .iter()
-        .filter(|record| {
-            from.is_none_or(|from| record.clock >= from) && to.is_none_or(|to| record.clock < to)
-        })
-        .collect()
-}
-
-/// The gaps of some records that follow each other, by the naive calculation. Every gap is
-/// held in memory. It is measured from the latest time of the records before it, and the
-/// record before it is the last one that had that time. Then the gaps are sorted: the
-/// longest first, and equal ones in the order of the file.
-fn naive_gaps<'a>(records: &[&'a NaiveRecord]) -> Vec<NaiveGap<'a>> {
-    let mut gaps = Vec::new();
-    let Some((&first, rest)) = records.split_first() else {
-        return gaps;
-    };
-    let mut clock = first;
-    for &record in rest {
-        let micros = (record.time.micros() - clock.time.micros()).max(0);
-        gaps.push((micros, clock, record));
-        if record.time >= clock.time {
-            clock = record;
-        }
-    }
-    // A sort that keeps equal ones in their order.
-    gaps.sort_by_key(|&(micros, _, _)| Reverse(micros));
-    gaps
-}
-
-/// A naive gap as an answer holds it, for a line before it that is short enough not to be
-/// cut.
-fn answered(gap: &NaiveGap<'_>, zoned: bool) -> Gap {
-    let &(micros, before, after) = gap;
-    let text = before.text();
-    assert!(text.chars().count() <= GAP_TEXT_CHARS, "{text}");
-    Gap {
-        seconds: Duration::from_micros(micros),
-        before: AnsweredRecord {
-            line: before.line,
-            time: before.time.to_iso(zoned),
-            text,
-            cut_bytes: None,
-        },
-        after: GapAfter {
-            line: after.line,
-            time: after.time.to_iso(zoned),
-        },
-    }
-}
-
 /// Checks an answer against the naive gaps of the records of its interval: the first
 /// `most` of them are the gaps, and `total` counts all.
 fn assert_gaps(answer: &GapsResult, inside: &[&NaiveRecord], most: u64, zoned: bool, what: &str) {
@@ -188,28 +130,6 @@ fn assert_gaps(answer: &GapsResult, inside: &[&NaiveRecord], most: u64, zoned: b
         let between = after.time.micros() - before.time.micros();
         assert_eq!(gap.seconds.micros(), between.max(0), "{what}");
     }
-}
-
-/// The note on so many records out of order, or no note for none.
-fn late_note(late: usize) -> Vec<String> {
-    match late {
-        0 => Vec::new(),
-        1 => vec![
-            "1 record of the interval is earlier than a record before it. It counts at the \
-             time of the latest record before it, with a gap of zero."
-                .to_owned(),
-        ],
-        late => vec![format!(
-            "{late} records of the interval are earlier than a record before them. Each \
-             counts at the time of the latest record before it, with a gap of zero."
-        )],
-    }
-}
-
-/// How many records of an interval are out of order in it: the first one is not, whatever
-/// stands above it.
-fn late_in(inside: &[&NaiveRecord]) -> usize {
-    inside.iter().skip(1).filter(|record| record.late).count()
 }
 
 // ------------------------------------------------------------------------ the JSON

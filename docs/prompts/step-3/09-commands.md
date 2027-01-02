@@ -144,10 +144,10 @@ out of order: 0
 min: 0 s
 max: 90 s
 mean: 4.172286 s
-p50: 1.880 s
-p90: 6.460 s
-p95: 7.630 s
-p99: 89.700 s
+p50: 1.876 s
+p90: 6.455 s
+p95: 7.635 s
+p99: 89.650 s
 percentile error: 1%
 outliers: 1 gap of 9.961472 s or more
 90 s  line 26 to 27  2026-03-14T09:16:09.617 to 2026-03-14T09:17:39.617
