@@ -4,6 +4,7 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::format::Format;
 use crate::timestamp::Family;
 
 /// What can go wrong in the core. Each text is written for a user to read, and says what to
@@ -48,6 +49,32 @@ pub enum Error {
         /// The highest value the option takes.
         max: u64,
     },
+    /// The text of a time is in none of the four forms. The text is inside.
+    NotATime(String),
+    /// The text of a time has the form of one, and a part of it does not exist: a day of
+    /// 30 February, an hour of 25, a year outside 1990 to 2100.
+    NoSuchTime {
+        /// The text that was given.
+        text: String,
+        /// The part that is wrong, as the clause that ends the message.
+        why: String,
+    },
+    /// A time of day was asked of a file whose first and last record are on two days.
+    NoDate {
+        /// The text that was given.
+        text: String,
+        /// The day of the first record, as `2026-03-14`, in the zone of the file.
+        first_day: String,
+        /// The day of the last record.
+        last_day: String,
+    },
+    /// The text of a time has a zone, and the times of the file have none. The text is
+    /// inside.
+    ZoneNotInFile(String),
+    /// A question about time was asked of a file that has no format.
+    NoTimestamps(PathBuf),
+    /// A question about time was asked of a file that has a format and no record.
+    NoRecords(PathBuf, Format),
 }
 
 impl Error {
@@ -113,6 +140,38 @@ impl fmt::Display for Error {
                 min,
                 max,
             } => write!(f, "{option} is {value}. Pass a number from {min} to {max}"),
+            Error::NotATime(text) => write!(
+                f,
+                "{text:?} is not a time. Write it as the file does, or as \
+                 2026-03-14T11:52:02, 2026-03-14 11:52, 2026-03-14 or 11:52"
+            ),
+            Error::NoSuchTime { text, why } => write!(f, "{text:?} is not a time: {why}"),
+            Error::NoDate {
+                text,
+                first_day,
+                last_day,
+            } => write!(
+                f,
+                "{text:?} has no date, and the file covers {first_day} to {last_day}. Write \
+                 the date too, as in {first_day}T{text}"
+            ),
+            Error::ZoneNotInFile(text) => write!(
+                f,
+                "{text:?} has a zone, and the times of the file have none. Write the time \
+                 without a zone"
+            ),
+            Error::NoTimestamps(path) => write!(
+                f,
+                "{} has no timestamps that liepa-log found, so it has no times to ask for. \
+                 Pass a time format, or read the file by lines",
+                path.display()
+            ),
+            Error::NoRecords(path, format) => write!(
+                f,
+                "{} has no line with a timestamp of the format {format}, so it has no times \
+                 to ask for. Pass another time format, or read the file by lines",
+                path.display()
+            ),
         }
     }
 }
@@ -128,6 +187,7 @@ impl From<io::Error> for Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::format::Place;
 
     /// Every message of the core, in the order of the type. A message says what to do next,
     /// and a path in it is the path as the caller wrote it.
@@ -154,6 +214,25 @@ mod tests {
                 min: 1,
                 max: 1_000,
             },
+            Error::NotATime("noon".to_owned()),
+            Error::NoSuchTime {
+                text: "2026-02-30".to_owned(),
+                why: "2026-02-30 does not exist".to_owned(),
+            },
+            Error::NoDate {
+                text: "11:52".to_owned(),
+                first_day: "2026-03-14".to_owned(),
+                last_day: "2026-03-15".to_owned(),
+            },
+            Error::ZoneNotInFile("11:52:02Z".to_owned()),
+            Error::NoTimestamps(path()),
+            Error::NoRecords(
+                path(),
+                Format {
+                    family: Family::Syslog,
+                    place: Place::Start,
+                },
+            ),
         ]
         .map(|error| error.to_string());
 
@@ -177,6 +256,17 @@ mod tests {
                 "last does not go with start. Pass last alone for the end of the file, or \
                  start and count for lines by number",
                 "count is 1001. Pass a number from 1 to 1000",
+                "\"noon\" is not a time. Write it as the file does, or as \
+                 2026-03-14T11:52:02, 2026-03-14 11:52, 2026-03-14 or 11:52",
+                "\"2026-02-30\" is not a time: 2026-02-30 does not exist",
+                "\"11:52\" has no date, and the file covers 2026-03-14 to 2026-03-15. Write \
+                 the date too, as in 2026-03-14T11:52",
+                "\"11:52:02Z\" has a zone, and the times of the file have none. Write the \
+                 time without a zone",
+                "logs/app.log has no timestamps that liepa-log found, so it has no times to \
+                 ask for. Pass a time format, or read the file by lines",
+                "logs/app.log has no line with a timestamp of the format syslog@start, so it \
+                 has no times to ask for. Pass another time format, or read the file by lines",
             ]
         );
     }

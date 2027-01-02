@@ -279,7 +279,7 @@ fn epoch(line: &[u8], at: usize) -> Option<Timestamp> {
 
 /// The number written in two digits, or nothing when a byte is not a digit.
 #[inline]
-fn two_digits(tens: u8, ones: u8) -> Option<u32> {
+pub(crate) fn two_digits(tens: u8, ones: u8) -> Option<u32> {
     // A byte that is not a digit gives a value above 9.
     let tens = tens.wrapping_sub(b'0');
     let ones = ones.wrapping_sub(b'0');
@@ -291,7 +291,7 @@ fn two_digits(tens: u8, ones: u8) -> Option<u32> {
 
 /// The year written in four digits, or nothing when a byte is not a digit.
 #[inline]
-fn four_digits(a: u8, b: u8, c: u8, d: u8) -> Option<i32> {
+pub(crate) fn four_digits(a: u8, b: u8, c: u8, d: u8) -> Option<i32> {
     let year = two_digits(a, b)? * 100 + two_digits(c, d)?;
     Some(year as i32)
 }
@@ -353,7 +353,7 @@ fn month_name(a: u8, b: u8, c: u8) -> Option<u32> {
 /// Returns nothing when a number goes on where it must end: a digit right after the
 /// seconds, or a tenth digit in the fraction.
 #[inline]
-fn fraction(after: &[u8], comma: bool) -> Option<(i64, usize)> {
+pub(crate) fn fraction(after: &[u8], comma: bool) -> Option<(i64, usize)> {
     match after.first() {
         Some(byte) if byte.is_ascii_digit() => return None,
         Some(b'.') => {}
@@ -386,7 +386,7 @@ fn fraction(after: &[u8], comma: bool) -> Option<(i64, usize)> {
 /// `02:00`. The minutes are 00 to 59, and the offset is 18 hours at most. Anything else is
 /// not a zone: three digits, five digits, or `+19:00`.
 #[inline]
-fn zone(after: &[u8]) -> (Zone, usize) {
+pub(crate) fn zone(after: &[u8]) -> (Zone, usize) {
     const NO_ZONE: (Zone, usize) = (Zone::None, 0);
 
     let east = match after.first() {
@@ -442,7 +442,7 @@ fn zone(after: &[u8]) -> (Zone, usize) {
 ///
 /// A place east of UTC is ahead of it, so its offset is taken away.
 #[inline]
-fn to_utc(written: Time, zone: Zone) -> Time {
+pub(crate) fn to_utc(written: Time, zone: Zone) -> Time {
     match zone {
         Zone::Offset(minutes) => Time(written.0 - i64::from(minutes) * MICROS_PER_MINUTE),
         Zone::None | Zone::Utc => written,

@@ -12,6 +12,7 @@ mod pass;
 mod read_lines;
 mod store;
 mod time;
+mod time_arg;
 mod timestamp;
 
 pub use describe::{DescribedFormat, DescribedRecord, Description, LineEnds, describe};
@@ -27,6 +28,7 @@ pub use read_lines::{
 };
 pub use store::{IndexOptions, Store};
 pub use time::Time;
+pub use time_arg::{AskedTime, parse_time};
 pub use timestamp::{Family, NoYear, Timestamp, When, Zone, parse_timestamp};
 
 /// Returns the version of this crate.

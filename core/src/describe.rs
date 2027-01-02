@@ -13,7 +13,7 @@ use crate::error::Error;
 use crate::format::{Format, Place};
 use crate::index::{Index, RecordMark};
 use crate::store::{IndexOptions, Store};
-use crate::timestamp::{Family, Zone, parse_timestamp};
+use crate::timestamp::{Family, Zone};
 
 /// What is in a file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -123,20 +123,10 @@ fn description(path: &Path, index: &Index, options: &IndexOptions) -> Descriptio
     let totals = &index.totals;
     let detection = &index.detection;
 
-    // One timestamp as written, with its zone: of the sample, or of the first record when
-    // the format was given and no sampled line has it.
-    let example = match (&detection.example, detection.format) {
-        (Some(example), _) => Some((example.written.clone(), example.zone)),
-        (None, Some(format)) => totals.first_record.as_ref().and_then(|first| {
-            let timestamp = parse_timestamp(format.family, first.written.as_bytes(), 0)?;
-            Some((first.written.clone(), timestamp.zone))
-        }),
-        (None, None) => None,
-    };
+    // One timestamp as written, with its zone.
+    let example = index.example();
     // A time that was written with a zone is in UTC.
-    let zoned = example
-        .as_ref()
-        .is_some_and(|(_, zone)| *zone != Zone::None);
+    let zoned = index.zoned();
     let record = |mark: &RecordMark| DescribedRecord {
         line: mark.line,
         time: mark.time.to_iso(zoned),
@@ -147,8 +137,8 @@ fn description(path: &Path, index: &Index, options: &IndexOptions) -> Descriptio
         time_format: format.to_string(),
         family: format.family,
         place: place_text(format.place),
-        zone: example.as_ref().map(|(_, zone)| zone_text(*zone)),
-        example: example.as_ref().map(|(written, _)| written.clone()),
+        zone: example.map(|(_, zone)| zone_text(zone)),
+        example: example.map(|(written, _)| written.to_owned()),
         source: detection.origin,
         sampled_lines: detection.sampled_lines as u64,
         matched_lines: detection.matched_lines as u64,

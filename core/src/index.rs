@@ -15,7 +15,7 @@ use crate::format::{Format, TimeFormat};
 use crate::lines::{Line, LineEnd, LineReader};
 use crate::pass::{CarriedYear, RecordStart, Visitor, pass};
 use crate::time::{FIRST_YEAR, LAST_YEAR, MICROS_PER_DAY, Time, year_of_micros};
-use crate::timestamp::Family;
+use crate::timestamp::{Family, Zone, parse_timestamp};
 
 /// The distance between two checkpoints, in lines.
 pub const CHECKPOINT_LINES: u64 = 4_096;
@@ -186,6 +186,32 @@ impl Index {
         let mut run = Run::new(progress, checkpoints, checkpoint_lines);
         let bytes_read = run.walk(file, state.size, self.detection.format, stop)?;
         run.finish(file, state, self.detection.clone(), bytes_read)
+    }
+
+    /// One timestamp as the file writes it, with its zone: of the sample, or of the first
+    /// record when the format was given and no sampled line has it. Nothing when no
+    /// timestamp was seen.
+    pub(crate) fn example(&self) -> Option<(&str, Zone)> {
+        match (&self.detection.example, self.detection.format) {
+            (Some(example), _) => Some((example.written.as_str(), example.zone)),
+            (None, Some(format)) => self.totals.first_record.as_ref().and_then(|first| {
+                let timestamp = parse_timestamp(format.family, first.written.as_bytes(), 0)?;
+                Some((first.written.as_str(), timestamp.zone))
+            }),
+            (None, None) => None,
+        }
+    }
+
+    /// The zone of the file: the zone of its example timestamp, which is none, UTC or an
+    /// offset. Nothing when no timestamp was seen.
+    pub fn zone(&self) -> Option<Zone> {
+        self.example().map(|(_, zone)| zone)
+    }
+
+    /// Whether the times of the file have a zone. They are then in UTC, and written back
+    /// with `Z`.
+    pub fn zoned(&self) -> bool {
+        self.zone().is_some_and(|zone| zone != Zone::None)
     }
 
     /// Whether the last line of the file had no line end when the pass read it.
