@@ -1,8 +1,11 @@
 //! The command line of liepa-log. It lists every command of the tool.
-//! No command of the tool is built yet: each one runs the stub. The hidden
-//! command `gen` writes a test log.
+//! Two commands are built: `describe` and `lines`. The other ten run the
+//! stub. The hidden command `gen` writes a test log.
 
+mod command;
+mod describe;
 mod generate;
+mod lines;
 
 use std::ffi::OsString;
 use std::process::ExitCode;
@@ -25,9 +28,9 @@ enum Command {
     /// List the log files in a folder
     List(StubArgs),
     /// Show size, lines, timestamp format, first and last time
-    Describe(StubArgs),
+    Describe(describe::DescribeArgs),
     /// Print lines by number
-    Lines(StubArgs),
+    Lines(lines::LinesArgs),
     /// Find the record at a time
     At(StubArgs),
     /// Print the records between two times
@@ -69,8 +72,8 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
         Command::List(_) => not_implemented("list"),
-        Command::Describe(_) => not_implemented("describe"),
-        Command::Lines(_) => not_implemented("lines"),
+        Command::Describe(args) => describe::run(&args),
+        Command::Lines(args) => lines::run(&args),
         Command::At(_) => not_implemented("at"),
         Command::Range(_) => not_implemented("range"),
         Command::Gaps(_) => not_implemented("gaps"),
