@@ -13,4 +13,9 @@ same_time_lines: 18, 19
 repeated_text: Battery at <n> percent
 repeated_count: 5
 errors: 4
+level_errors: 4
+level_warnings: 10
+level_info: 30
+level_debug: 0
+level_none: 0
 non_ascii_line: none

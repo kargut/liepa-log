@@ -12,4 +12,9 @@ same_time_lines: 21, 22
 repeated_text: GET /export/orders.csv?part=<n> HTTP/1.1
 repeated_count: 5
 errors: 5
+level_errors: 0
+level_warnings: 0
+level_info: 0
+level_debug: 0
+level_none: 52
 non_ascii_line: none

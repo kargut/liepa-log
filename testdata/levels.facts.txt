@@ -1,0 +1,15 @@
+family: datetime
+place: start
+lines: 30
+records: 30
+first_time: 2026-03-14 09:15:02,118
+last_time: 2026-03-14 09:15:48,225
+first_time_iso: 2026-03-14T09:15:02.118
+last_time_iso: 2026-03-14T09:15:48.225
+level_errors: 6
+level_warnings: 4
+level_info: 9
+level_debug: 3
+level_none: 8
+trap_lines: 8, 9, 10, 14, 15, 26, 29
+far_word_line: 29

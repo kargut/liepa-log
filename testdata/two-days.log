@@ -1,0 +1,16 @@
+2026-03-14 23:58:04 INFO Nightly export started, 4 tables to go
+2026-03-14 23:58:21 INFO Connected to db.example.com in 112 ms
+2026-03-14 23:58:43 INFO Table customers exported: 418 rows
+2026-03-14 23:59:02 WARN Table orders is locked by the day-end job, waiting
+2026-03-14 23:59:28 INFO Table orders exported: 1500 rows
+2026-03-14 23:59:40 INFO Waiting for the day-end job to close the day
+2026-03-15 00:00:25 INFO Day closed, the export goes on
+2026-03-15 00:00:38 INFO Table payments exported: 96 rows
+2026-03-15 00:00:59 ERROR Row 57 of table invoices has no customer, skipped
+2026-03-15 00:01:17 INFO Table invoices exported: 889 rows
+2026-03-15 00:01:36 WARN Upload to archive.example.com is slow: 220 kB/s
+2026-03-15 00:02:01 WARN Disk of archive.example.com is 94 percent full
+2026-03-15 00:02:24 ERROR Upload of invoices.csv failed: connection reset
+2026-03-15 00:02:47 INFO Uploaded invoices.csv on the second try
+2026-03-15 00:02:58 INFO Uploaded 4 of 4 files
+2026-03-15 00:03:10 INFO Nightly export finished: 2903 rows, 1 skipped

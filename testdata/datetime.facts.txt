@@ -12,4 +12,9 @@ same_time_lines: 15, 16
 repeated_text: Chunk <n> written to table invoices
 repeated_count: 5
 errors: 4
+level_errors: 4
+level_warnings: 7
+level_info: 39
+level_debug: 0
+level_none: 0
 non_ascii_line: none

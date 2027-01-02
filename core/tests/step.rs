@@ -126,12 +126,12 @@ fn every_log_of_testdata_has_its_facts_and_every_facts_file_its_log() {
         );
     }
 
-    // So the tests that walk the folder read every log of it: five of step 1 and fourteen
-    // hard files.
+    // So the tests that walk the folder read every log of it: five of step 1, fourteen
+    // hard files and the two files of step 3.
     let walked: Vec<String> = logs().into_iter().map(|(name, _)| name).collect();
     assert_eq!(walked.iter().collect::<Vec<_>>(), logs_there);
-    assert_eq!(walked.len(), 19);
-    assert_eq!(facts_files.len(), 19);
+    assert_eq!(walked.len(), 21);
+    assert_eq!(facts_files.len(), 21);
 }
 
 // ---------------------------------------------------------- Windows and Unix twins

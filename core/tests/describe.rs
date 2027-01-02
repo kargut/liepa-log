@@ -202,8 +202,8 @@ fn every_file_of_testdata_is_described_as_its_facts_say() {
         );
         with_a_format += 1;
     }
-    // Five logs of step 1 and fourteen hard files.
-    assert_eq!((with_a_format, without, refused), (17, 1, 1));
+    // Five logs of step 1, fourteen hard files and the two files of step 3.
+    assert_eq!((with_a_format, without, refused), (19, 1, 1));
 }
 
 /// The result for `testdata/datetime.log`. This text fixes the names and the order of the

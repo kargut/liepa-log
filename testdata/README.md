@@ -1,10 +1,11 @@
 # Sample logs
 
-Nineteen small invented logs. Five are easy: one for each timestamp family
+Twenty-one small invented logs. Five are easy: one for each timestamp family
 that liepa-log reads, and every line is a record. Fourteen are hard: one for
-each case that step 2 must read right. Steps 2 and 3 test the line reader,
-the timestamp parsers and the time questions against them. Each file is
-short enough to check by reading.
+each case that step 2 must read right. Two are for step 3: one where the
+level is hard to find, and one that crosses midnight. Steps 2 and 3 test the
+line reader, the timestamp parsers and the time questions against them. Each
+file is short enough to check by reading.
 
 Every byte here is invented. No line comes from a real system. Hosts and
 addresses use only the reserved example ranges: `example.com`,
@@ -56,6 +57,11 @@ same_time_lines: 13, 14
 repeated_text: Reconnect attempt <n> failed
 repeated_count: 5
 errors: 4
+level_errors: 4
+level_warnings: 11
+level_info: 33
+level_debug: 0
+level_none: 0
 non_ascii_line: 11
 ```
 
@@ -76,6 +82,16 @@ non_ascii_line: 11
 - `errors` counts the ERROR records. In `access.log` it counts the
   responses with a 5xx status. In `epoch.log` the level is written
   `level=error`.
+- `level_errors`, `level_warnings`, `level_info`, `level_debug` and
+  `level_none` say what the timeline of step 3 counts. Each record is in
+  one of the five, so they add up to `records`. `FATAL`, `CRITICAL`, `ERROR`
+  and `ERR` count as errors, `WARN` and `WARNING` as warnings, `INFO` as
+  info, and `DEBUG` and `TRACE` as debug, in any letter case, and only as a
+  whole word near the timestamp: the table
+  ["Levels"](../docs/prompts/step-3/README.md#levels) of
+  `docs/prompts/step-3/README.md` has the rules. In four of the five,
+  `level_errors` equals `errors`. In `access.facts.txt` all 52 records are
+  in `level_none`, because a status is not a level.
 - `non_ascii_line` is `none` in the four files that have no such line.
 
 `syslog.facts.txt` has one more key after `last_time_iso`:
@@ -142,10 +158,48 @@ with Windows line ends are not here. The tests build them.
 A test fails when a log here has no facts file, or a facts file has no log.
 This file is the only other file in the folder.
 
+## The files of step 3
+
+Two files, one for each thing that no other log tests well: a level that is
+hard to find, and a time of day that means two days. In both, every line is
+a record, lines end with `\n`, the last line too, the text is UTF-8, and
+times only go up.
+
+| File | Family and place | Lines | What it is for |
+|---|---|---|---|
+| `levels.log` | `datetime` at the start | 30 | Every way to write a level, and seven lines with a word that looks like a level and is none |
+| `two-days.log` | `datetime` at the start | 16 | A job that runs over midnight, with a gap of 45 seconds across it |
+
+Their facts have the eight shared keys, then the five level keys, then the
+keys of the file.
+
+Three things to know before writing a test:
+
+- **`levels.log` is the morning of 14 March 2026 from 09:15.** Nine
+  programs log through one relay, and each writes its level in its own way:
+  in capitals, in lower case, as `Warning`, as `[WARN]`, as `level=DEBUG`,
+  as `"level":"ERROR"` and as `ERROR:`. No line has two of these.
+- **`trap_lines` names the seven traps in this order:** `INFO` as the level
+  and the word `error` later in the message. A thread named
+  `[error-handler]` before the level `INFO`. Then five lines without a
+  level, with `error_count=0`, with the path `/var/demo/log/error.log`,
+  with the word `errors`, with `GET /debug/vars`, and with the word `ERROR`
+  66 bytes after the timestamp. The first two count as info, and the other
+  five have no level.
+- **`two-days.log` writes whole seconds,** from 23:58:04 on 14 March 2026
+  to 00:03:10 on 15 March. Line 6 is at 23:59:40 and line 7 is at 00:00:25.
+  Every line has `INFO`, `WARN` or `ERROR` right after the time.
+
 ## Keys that only some facts files have
 
 | Key | In the facts of | Means |
 |---|---|---|
+| `level_errors`, `level_warnings`, `level_info`, `level_debug`, `level_none` | The five easy logs, `levels.log`, `two-days.log` | The records of each level, and the records without one. See "The facts files" |
+| `trap_lines` | `levels.log` | The lines of the seven traps, with commas. Each has a word that looks like a level and is none |
+| `far_word_line` | `levels.log` | The last trap: its `ERROR` starts more than 64 bytes after the timestamp, which is too far to be a level |
+| `first_day`, `last_day` | `two-days.log` | The day of the first record and the day of the last |
+| `midnight_after_line` | `two-days.log` | The last line of 14 March |
+| `gap_after_line`, `gap_seconds` | `two-days.log` | The line of the record before the longest gap, and its 45 seconds. Every other gap is under 30 seconds |
 | `lines_before_first_record` | `stacktrace.log` | The lines of the banner. They belong to no record |
 | `record_lines` | `stacktrace.log` | The first line of every record, with commas |
 | `longest_record_lines` | `stacktrace.log` | How many lines the longest record has, with its first line |
@@ -163,7 +217,8 @@ This file is the only other file in the folder.
 | `out_of_order_lines` | `out-of-order.log` | The lines of those records |
 
 The keys of the hard case come after the eight shared keys. In
-`syslog.facts.txt`, `year_of_last_record` comes after `last_time_iso`.
+`syslog.facts.txt`, `year_of_last_record` comes after `last_time_iso`. In
+the facts of the five easy logs, the level keys come after `errors`.
 
 ## Line ends
 

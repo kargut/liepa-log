@@ -1,0 +1,30 @@
+2026-03-14 09:15:02,118 relay INFO  Listening on 192.0.2.40:5140, 9 programs may connect
+2026-03-14 09:15:02,764 relay DEBUG Buffer holds 512 lines for each program
+2026-03-14 09:15:03,391 gateway [main] INFO  Started in 640 ms
+2026-03-14 09:15:04,027 gateway [main] TRACE Route table has 14 entries
+2026-03-14 09:15:05,550 billing level=INFO msg="Tax table loaded: 27 rates"
+2026-03-14 09:15:06,203 cron Job rotate-keys started
+2026-03-14 09:15:07,948 broker info  3 consumers connected to queue.example.com
+2026-03-14 09:15:09,412 gateway [worker-1] INFO  Retry after error from billing, attempt 2 of 3
+2026-03-14 09:15:10,836 gateway [error-handler] INFO  Handler registered for 14 routes
+2026-03-14 09:15:11,075 cron Job rotate-keys finished: error_count=0 keys=12
+2026-03-14 09:15:13,377 diskwatch WARNING /var/demo is 91 percent full
+2026-03-14 09:15:14,620 archiver Warning - snapshot 41 is older than 30 days
+2026-03-14 09:15:16,284 billing level=DEBUG msg="Invoice 7004 has 3 lines"
+2026-03-14 09:15:18,031 cron Job check-logs reads /var/demo/log/error.log
+2026-03-14 09:15:19,508 cron Job check-logs found 3 errors in 1400 lines
+2026-03-14 09:15:21,846 proxy [WARN] Upstream 198.51.100.12 answered in 2210 ms
+2026-03-14 09:15:22,190 relay WARN  Program mailer sends 40 lines a second
+2026-03-14 09:15:24,733 mailer {"level":"ERROR","msg":"No answer from mail.example.com:25"}
+2026-03-14 09:15:26,059 diskwatch CRITICAL /var/demo is 98 percent full
+2026-03-14 09:15:27,415 diskwatch ERR Could not write /var/demo/spool/0314.tmp
+2026-03-14 09:15:28,902 relay ERROR Dropped 12 lines of program mailer: disk full
+2026-03-14 09:15:30,266 gateway [worker-2] FATAL Out of disk space, worker stopped
+2026-03-14 09:15:31,540 deploy ERROR: cannot unpack release 2.4.2 into /srv/demo
+2026-03-14 09:15:33,871 cron Job clean-spool started
+2026-03-14 09:15:36,104 cron Job clean-spool removed 310 files, 4 GB are free
+2026-03-14 09:15:37,629 proxy 192.0.2.77 "GET /debug/vars HTTP/1.1" 200 1422
+2026-03-14 09:15:41,017 gateway [main] INFO  Worker 2 started again
+2026-03-14 09:15:43,752 relay INFO  All 9 programs are connected
+2026-03-14 09:15:46,390 cron Job check-logs finished and saved the 3 lines with the word ERROR
+2026-03-14 09:15:48,225 relay INFO  Forwarded 164 lines to logs.example.com

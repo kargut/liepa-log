@@ -282,8 +282,8 @@ fn every_file_with_a_family_has_the_totals_of_its_facts() {
         assert_eq!(index.checkpoints.len(), 1, "{name}");
         checked += 1;
     }
-    // Five logs of step 1 and twelve of the fourteen hard files.
-    assert_eq!(checked, 17);
+    // Five logs of step 1, twelve of the fourteen hard files and the two files of step 3.
+    assert_eq!(checked, 19);
 }
 
 #[test]

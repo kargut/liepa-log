@@ -14,4 +14,9 @@ same_time_lines: 17, 18
 repeated_text: Uploaded batch <n>
 repeated_count: 5
 errors: 4
+level_errors: 4
+level_warnings: 6
+level_info: 36
+level_debug: 0
+level_none: 0
 non_ascii_line: none

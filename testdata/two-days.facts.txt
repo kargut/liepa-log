@@ -1,0 +1,18 @@
+family: datetime
+place: start
+lines: 16
+records: 16
+first_time: 2026-03-14 23:58:04
+last_time: 2026-03-15 00:03:10
+first_time_iso: 2026-03-14T23:58:04
+last_time_iso: 2026-03-15T00:03:10
+level_errors: 2
+level_warnings: 3
+level_info: 11
+level_debug: 0
+level_none: 0
+first_day: 2026-03-14
+last_day: 2026-03-15
+midnight_after_line: 6
+gap_after_line: 6
+gap_seconds: 45
