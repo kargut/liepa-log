@@ -188,6 +188,12 @@ impl Index {
         run.finish(file, state, self.detection.clone(), bytes_read)
     }
 
+    /// Whether the last line of the file had no line end when the pass read it.
+    pub(crate) fn last_line_is_open(&self) -> bool {
+        // Such a line is counted, and the next pass starts with it again.
+        self.resume.next_line <= self.totals.lines
+    }
+
     /// Whether a file that is larger now can be this file with more lines: it has a format,
     /// and the bytes that were its first 4 KB are still there.
     pub(crate) fn goes_on_in(&self, state: &FileState) -> bool {

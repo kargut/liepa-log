@@ -2,22 +2,29 @@
 //! It knows nothing of the command line, MCP or HTTP.
 //! Those interfaces call the core and hold no analysis of their own.
 
+mod describe;
 mod detect;
 mod error;
 mod format;
 mod index;
 mod lines;
 mod pass;
+mod read_lines;
 mod store;
 mod time;
 mod timestamp;
 
+pub use describe::{DescribedFormat, DescribedRecord, Description, LineEnds, describe};
 pub use detect::{Detection, Example, Origin, detect};
 pub use error::Error;
 pub use format::{Format, Place, TimeFormat, find_timestamp};
 pub use index::{CHECKPOINT_LINES, Checkpoint, FileState, Index, RecordMark, Totals};
 pub use lines::{LINE_BUFFER_BYTES, Line, LineEnd, LineReader};
 pub use pass::{CarriedYear, RecordStart, Visitor, pass};
+pub use read_lines::{
+    DEFAULT_LINES, DEFAULT_MAX_BYTES, LINE_CHARS, LinesOptions, LinesResult, MAX_LINES,
+    MAX_MAX_BYTES, TextLine, read_lines,
+};
 pub use store::{IndexOptions, Store};
 pub use time::Time;
 pub use timestamp::{Family, NoYear, Timestamp, When, Zone, parse_timestamp};

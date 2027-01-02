@@ -331,7 +331,7 @@ fn utf16_is_refused_in_both_byte_orders() {
             assert!(matches!(error, Error::Utf16), "{input:?}: {error:?}");
             assert_eq!(
                 error.to_string(),
-                "the file is UTF-16. liepa-log reads UTF-8"
+                "the file is UTF-16. liepa-log reads UTF-8. Convert the file to UTF-8 first"
             );
         }
     }

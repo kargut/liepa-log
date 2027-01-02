@@ -1147,7 +1147,11 @@ fn a_missing_path_and_a_folder_have_their_own_messages() {
     );
     assert_eq!(
         error.to_string(),
-        format!("{} does not exist", missing.display())
+        format!(
+            "{} does not exist. Check the path. A relative path starts at the folder \
+             liepa-log runs in",
+            missing.display()
+        )
     );
 
     let folder = temp("");
@@ -1158,13 +1162,21 @@ fn a_missing_path_and_a_folder_have_their_own_messages() {
     );
     assert_eq!(
         error.to_string(),
-        format!("{} is a folder, not a file", folder.display())
+        format!(
+            "{} is a folder, not a file. Pass the path of a file in it",
+            folder.display()
+        )
     );
 
     // The path is named as the caller wrote it.
     let relative = Path::new("no-such-folder/app.log");
     let error = store.index(relative, &NO_OPTIONS, never).unwrap_err();
-    assert_eq!(error.to_string(), "no-such-folder/app.log does not exist");
+    assert!(
+        error
+            .to_string()
+            .starts_with("no-such-folder/app.log does not exist. "),
+        "{error}"
+    );
 }
 
 #[test]

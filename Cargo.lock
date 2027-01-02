@@ -132,6 +132,8 @@ version = "0.1.0"
 dependencies = [
  "liepa-log-testgen",
  "memchr",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

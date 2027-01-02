@@ -106,21 +106,24 @@ impl Store {
         }
 
         let file = File::open(&real).map_err(|error| cannot_open(path, error))?;
-        let state = FileState::of(&file)?;
-        let index = match slot.as_ref() {
-            Some(old) if old.goes_on_in(&state) => {
-                old.grown(&file, state, self.checkpoint_lines, &mut stop)?
+        let mut read = || {
+            let state = FileState::of(&file)?;
+            match slot.as_ref() {
+                Some(old) if old.goes_on_in(&state) => {
+                    old.grown(&file, state, self.checkpoint_lines, &mut stop)
+                }
+                _ => Index::build(
+                    &file,
+                    state,
+                    options.time_format,
+                    options.year,
+                    self.checkpoint_lines,
+                    &mut stop,
+                ),
             }
-            _ => Index::build(
-                &file,
-                state,
-                options.time_format,
-                options.year,
-                self.checkpoint_lines,
-                &mut stop,
-            )?,
         };
-        let index = Arc::new(index);
+        // A read that failed names the file.
+        let index = Arc::new(read().map_err(|error| error.at(path))?);
         *slot = Some(Arc::clone(&index));
         Ok(index)
     }
@@ -142,7 +145,8 @@ fn stat(path: &Path, real: &Path) -> Result<Metadata, Error> {
     Ok(metadata)
 }
 
-fn cannot_open(path: &Path, error: io::Error) -> Error {
+/// The error of a file that could not be opened, or that is not there.
+pub(crate) fn cannot_open(path: &Path, error: io::Error) -> Error {
     if error.kind() == io::ErrorKind::NotFound {
         Error::NotFound(path.to_owned())
     } else {

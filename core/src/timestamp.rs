@@ -5,10 +5,13 @@
 //! expression, no `str::parse`, no allocation. It never panics, and it reads no byte
 //! outside the line.
 
+use serde::Serialize;
+
 use crate::time::{MICROS_PER_MINUTE, MICROS_PER_SECOND, Time, days_in_month};
 
-/// A family of timestamp formats. Each family has one parser.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// A family of timestamp formats. Each family has one parser. As JSON it is its name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Family {
     /// `2026-03-14T09:15:02`, with an optional fraction and an optional zone.
     Iso8601,

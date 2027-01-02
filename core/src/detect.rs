@@ -8,6 +8,7 @@ use std::io::{self, Read, Seek, SeekFrom};
 use std::ops::Range;
 
 use memchr::memchr;
+use serde::Serialize;
 
 use crate::error::Error;
 use crate::format::{Format, LAST_COLUMN, Place, TimeFormat, after_bracket, find_timestamp};
@@ -39,13 +40,24 @@ pub struct Detection {
     pub example: Option<Example>,
 }
 
-/// Where a format came from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Where a format came from. As JSON it is `detected` or `given`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Origin {
     /// The sampled lines voted for it. A file with no format has this origin too.
     Detected,
     /// The caller named the family, or the family and the place.
     Given,
+}
+
+impl Origin {
+    /// The origin as text: `detected` or `given`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Origin::Detected => "detected",
+            Origin::Given => "given",
+        }
+    }
 }
 
 /// The timestamp of one sampled line.

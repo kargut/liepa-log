@@ -13,6 +13,8 @@ workspace = true
 
 [dependencies]
 memchr.workspace = true
+serde.workspace = true
 
 [dev-dependencies]
 liepa-log-testgen = { path = "../testgen" }
+serde_json.workspace = true

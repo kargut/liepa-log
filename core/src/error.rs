@@ -2,21 +2,27 @@
 
 use std::fmt;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::timestamp::Family;
 
-/// What can go wrong in the core. Each text is written for a user to read.
+/// What can go wrong in the core. Each text is written for a user to read, and says what to
+/// do next. A path in a text is the path as the caller wrote it.
 #[derive(Debug)]
 pub enum Error {
-    /// Nothing is at the path. The path is as the caller wrote it.
+    /// Nothing is at the path.
     NotFound(PathBuf),
     /// The path names a folder.
     IsFolder(PathBuf),
     /// The file is there and could not be opened.
     CannotOpen(PathBuf, io::Error),
-    /// The file could not be read.
+    /// The file was opened and could not be read.
+    CannotRead(PathBuf, io::Error),
+    /// A read failed in the line reader or in detection, which know no path. The store and
+    /// the questions turn it into [`Error::CannotRead`].
     Io(io::Error),
+    /// The file is shorter than its index says: it changed between the pass and the read.
+    Changed(PathBuf),
     /// The file starts with the byte order mark of UTF-16, in either byte order.
     Utf16,
     /// The function that is asked whether to stop said yes.
@@ -27,18 +33,62 @@ pub enum Error {
     /// A family was named without a place, and no sampled line has a timestamp of that
     /// family.
     FamilyNotFound(Family),
+    /// Lines were asked for from line 0.
+    StartIsZero,
+    /// `last` was given together with the named option, which it does not go with.
+    LastWith(&'static str),
+    /// An option has a value outside its limits.
+    OutOfRange {
+        /// The name of the option.
+        option: &'static str,
+        /// The value that was given.
+        value: u64,
+        /// The lowest value the option takes.
+        min: u64,
+        /// The highest value the option takes.
+        max: u64,
+    },
+}
+
+impl Error {
+    /// The same error for a caller that knows the path: a read that failed names the file.
+    pub(crate) fn at(self, path: &Path) -> Error {
+        match self {
+            Error::Io(error) => Error::CannotRead(path.to_owned(), error),
+            other => other,
+        }
+    }
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::NotFound(path) => write!(f, "{} does not exist", path.display()),
-            Error::IsFolder(path) => write!(f, "{} is a folder, not a file", path.display()),
-            Error::CannotOpen(path, error) => {
-                write!(f, "cannot open {}: {error}", path.display())
+            Error::NotFound(path) => write!(
+                f,
+                "{} does not exist. Check the path. A relative path starts at the folder \
+                 liepa-log runs in",
+                path.display()
+            ),
+            Error::IsFolder(path) => write!(
+                f,
+                "{} is a folder, not a file. Pass the path of a file in it",
+                path.display()
+            ),
+            Error::CannotOpen(path, error) => write!(
+                f,
+                "cannot open {}: {error}. Check that liepa-log may read the file",
+                path.display()
+            ),
+            Error::CannotRead(path, error) => {
+                write!(f, "cannot read {}: {error}. Ask again", path.display())
             }
             Error::Io(error) => write!(f, "cannot read the file: {error}"),
-            Error::Utf16 => f.write_str("the file is UTF-16. liepa-log reads UTF-8"),
+            Error::Changed(path) => {
+                write!(f, "{} changed while it was read. Ask again", path.display())
+            }
+            Error::Utf16 => f.write_str(
+                "the file is UTF-16. liepa-log reads UTF-8. Convert the file to UTF-8 first",
+            ),
             Error::Stopped => f.write_str("the pass was stopped"),
             Error::TimeFormat(message) => f.write_str(message),
             Error::FamilyNotFound(family) => {
@@ -49,6 +99,20 @@ impl fmt::Display for Error {
                      format out, or name the place too, as in {name}@start"
                 )
             }
+            Error::StartIsZero => {
+                f.write_str("start is 0. Lines are numbered from 1: pass 1 for the first line")
+            }
+            Error::LastWith(other) => write!(
+                f,
+                "last does not go with {other}. Pass last alone for the end of the file, or \
+                 start and count for lines by number"
+            ),
+            Error::OutOfRange {
+                option,
+                value,
+                min,
+                max,
+            } => write!(f, "{option} is {value}. Pass a number from {min} to {max}"),
         }
     }
 }
@@ -58,5 +122,77 @@ impl std::error::Error for Error {}
 impl From<io::Error> for Error {
     fn from(error: io::Error) -> Self {
         Error::Io(error)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every message of the core, in the order of the type. A message says what to do next,
+    /// and a path in it is the path as the caller wrote it.
+    #[test]
+    fn every_error_has_its_message() {
+        let path = || PathBuf::from("logs/app.log");
+        let denied = || io::Error::new(io::ErrorKind::PermissionDenied, "access is denied");
+        let messages = [
+            Error::NotFound(path()),
+            Error::IsFolder(PathBuf::from("logs")),
+            Error::CannotOpen(path(), denied()),
+            Error::CannotRead(path(), denied()),
+            Error::Io(denied()),
+            Error::Changed(path()),
+            Error::Utf16,
+            Error::Stopped,
+            Error::TimeFormat("the time format \"x\" names no family".to_owned()),
+            Error::FamilyNotFound(Family::Epoch),
+            Error::StartIsZero,
+            Error::LastWith("start"),
+            Error::OutOfRange {
+                option: "count",
+                value: 1_001,
+                min: 1,
+                max: 1_000,
+            },
+        ]
+        .map(|error| error.to_string());
+
+        assert_eq!(
+            messages,
+            [
+                "logs/app.log does not exist. Check the path. A relative path starts at the \
+                 folder liepa-log runs in",
+                "logs is a folder, not a file. Pass the path of a file in it",
+                "cannot open logs/app.log: access is denied. Check that liepa-log may read the \
+                 file",
+                "cannot read logs/app.log: access is denied. Ask again",
+                "cannot read the file: access is denied",
+                "logs/app.log changed while it was read. Ask again",
+                "the file is UTF-16. liepa-log reads UTF-8. Convert the file to UTF-8 first",
+                "the pass was stopped",
+                "the time format \"x\" names no family",
+                "no sampled line has a timestamp of the family epoch. Leave the time format \
+                 out, or name the place too, as in epoch@start",
+                "start is 0. Lines are numbered from 1: pass 1 for the first line",
+                "last does not go with start. Pass last alone for the end of the file, or \
+                 start and count for lines by number",
+                "count is 1001. Pass a number from 1 to 1000",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_read_that_failed_names_the_file_for_a_caller_that_knows_it() {
+        let failed = Error::Io(io::Error::other("the disk is gone")).at(Path::new("app.log"));
+        assert!(matches!(&failed, Error::CannotRead(path, _) if path == Path::new("app.log")));
+        assert_eq!(
+            failed.to_string(),
+            "cannot read app.log: the disk is gone. Ask again"
+        );
+        // Every other error stays what it is.
+        assert!(matches!(
+            Error::Utf16.at(Path::new("app.log")),
+            Error::Utf16
+        ));
     }
 }
