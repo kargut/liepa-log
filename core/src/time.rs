@@ -5,12 +5,12 @@
 
 pub(crate) const MICROS_PER_SECOND: i64 = 1_000_000;
 pub(crate) const MICROS_PER_MINUTE: i64 = 60 * MICROS_PER_SECOND;
-const MICROS_PER_DAY: i64 = 86_400 * MICROS_PER_SECOND;
+pub(crate) const MICROS_PER_DAY: i64 = 86_400 * MICROS_PER_SECOND;
 
 /// The first year in which a timestamp is valid.
-const FIRST_YEAR: i32 = 1990;
+pub(crate) const FIRST_YEAR: i32 = 1990;
 /// The last year in which a timestamp is valid.
-const LAST_YEAR: i32 = 2100;
+pub(crate) const LAST_YEAR: i32 = 2100;
 
 /// A moment as microseconds since 1970-01-01 00:00:00, in a 64-bit integer.
 ///
@@ -41,6 +41,20 @@ impl Time {
         const FIRST: i64 = days_from_date(FIRST_YEAR, 1, 1) * MICROS_PER_DAY;
         const END: i64 = days_from_date(LAST_YEAR + 1, 1, 1) * MICROS_PER_DAY;
         (FIRST..END).contains(&micros).then_some(Time(micros))
+    }
+
+    /// The year, the month and the day of the time.
+    pub(crate) fn date(self) -> (i32, u32, u32) {
+        date_from_days(self.0.div_euclid(MICROS_PER_DAY))
+    }
+
+    /// The same month, day and time of day in another year.
+    ///
+    /// Returns nothing when the day does not exist in that year, or when the year is
+    /// outside 1990 to 2100.
+    pub(crate) fn in_year(self, year: i32) -> Option<Time> {
+        let (_, month, day) = self.date();
+        Time::from_date(year, month, day, self.0.rem_euclid(MICROS_PER_DAY))
     }
 
     /// Writes the time as ISO 8601 with `T`, such as `2026-03-14T09:15:02`.
@@ -84,6 +98,12 @@ pub(crate) const fn days_from_date(year: i32, month: u32, day: u32) -> i64 {
     let day_of_year = (153 * month_from_march + 2) / 5 + day as i64 - 1;
     let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     era * 146_097 + day_of_era - 719_468
+}
+
+/// The year of the moment that is `micros` after 1970-01-01 00:00:00. It is not checked
+/// against the valid years.
+pub(crate) fn year_of_micros(micros: i64) -> i32 {
+    date_from_days(micros.div_euclid(MICROS_PER_DAY)).0
 }
 
 /// The year, month and day that is `days` after 1970-01-01.
@@ -263,6 +283,27 @@ mod tests {
         assert_eq!(Time(0).to_iso(false), "1970-01-01T00:00:00");
         assert_eq!(Time(-1).to_iso(false), "1969-12-31T23:59:59.999999");
         assert_eq!(Time(-1_000).to_iso(true), "1969-12-31T23:59:59.999Z");
+    }
+
+    #[test]
+    fn a_time_moves_to_another_year_when_its_day_exists_there() {
+        let noon = 12 * 3_600 * MICROS_PER_SECOND;
+        let leap_day = Time::from_date(2024, 2, 29, noon).unwrap();
+        assert_eq!(leap_day.date(), (2024, 2, 29));
+        assert_eq!(leap_day.in_year(2028), Time::from_date(2028, 2, 29, noon));
+        assert_eq!(leap_day.in_year(2026), None);
+        assert_eq!(leap_day.in_year(1988), None);
+
+        let last_micro = Time::from_date(2026, 12, 31, MICROS_PER_DAY - 1).unwrap();
+        assert_eq!(
+            last_micro.in_year(2027).unwrap().to_iso(false),
+            "2027-12-31T23:59:59.999999"
+        );
+
+        assert_eq!(year_of_micros(0), 1970);
+        assert_eq!(year_of_micros(-1), 1969);
+        assert_eq!(year_of_micros(last_micro.0), 2026);
+        assert_eq!(year_of_micros(last_micro.0 + 1), 2027);
     }
 
     #[test]

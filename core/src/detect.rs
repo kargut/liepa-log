@@ -294,7 +294,7 @@ impl Sample {
 }
 
 /// Reads until `buf` is full or the source ends. Returns how many bytes were read.
-fn fill<R: Read>(source: &mut R, buf: &mut [u8]) -> Result<usize, Error> {
+pub(crate) fn fill<R: Read>(source: &mut R, buf: &mut [u8]) -> Result<usize, Error> {
     let mut filled = 0;
     while filled < buf.len() {
         match source.read(&mut buf[filled..]) {

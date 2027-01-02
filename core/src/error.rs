@@ -2,12 +2,19 @@
 
 use std::fmt;
 use std::io;
+use std::path::PathBuf;
 
 use crate::timestamp::Family;
 
 /// What can go wrong in the core. Each text is written for a user to read.
 #[derive(Debug)]
 pub enum Error {
+    /// Nothing is at the path. The path is as the caller wrote it.
+    NotFound(PathBuf),
+    /// The path names a folder.
+    IsFolder(PathBuf),
+    /// The file is there and could not be opened.
+    CannotOpen(PathBuf, io::Error),
     /// The file could not be read.
     Io(io::Error),
     /// The file starts with the byte order mark of UTF-16, in either byte order.
@@ -25,6 +32,11 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Error::NotFound(path) => write!(f, "{} does not exist", path.display()),
+            Error::IsFolder(path) => write!(f, "{} is a folder, not a file", path.display()),
+            Error::CannotOpen(path, error) => {
+                write!(f, "cannot open {}: {error}", path.display())
+            }
             Error::Io(error) => write!(f, "cannot read the file: {error}"),
             Error::Utf16 => f.write_str("the file is UTF-16. liepa-log reads UTF-8"),
             Error::Stopped => f.write_str("the pass was stopped"),

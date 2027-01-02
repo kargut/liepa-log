@@ -33,7 +33,7 @@ pub enum LineEnd {
 
 impl LineEnd {
     /// The bytes of the line end.
-    fn width(self) -> u64 {
+    pub(crate) fn width(self) -> u64 {
         match self {
             LineEnd::None => 0,
             LineEnd::Lf => 1,
@@ -191,7 +191,11 @@ impl<R: Read, S: FnMut() -> bool> LineReader<R, S> {
     /// The next line, or nothing at the end.
     ///
     /// The line borrows the buffer, so it is used before the next call.
-    #[inline]
+    ///
+    /// This is compiled into the loop of every caller, whatever the source and the stop
+    /// function are. Left to the compiler, the pass of the index called it for every line,
+    /// and a pass over 1 GB took 0.15 seconds longer.
+    #[inline(always)]
     pub fn next_line(&mut self) -> Result<Option<Line<'_>>, Error> {
         let found = match memchr(b'\n', &self.buf[self.start..self.end]) {
             Some(at) => self.ended_at(self.start + at),
